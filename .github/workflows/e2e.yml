@@ -49,7 +49,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          eval "$(supabase status -o env)"
+          supabase status -o env | grep -E '^[A-Z0-9_]+=' > /tmp/supabase.env
+          set -a
+          source /tmp/supabase.env
+          set +a
           cat <<EOF > .env.local
           NEXT_PUBLIC_SUPABASE_URL=${API_URL}
           NEXT_PUBLIC_SUPABASE_ANON_KEY=${ANON_KEY}
