@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase-admin";
 import { Resend } from "resend";
 import { NewAssignmentEmail } from "@/emails/NewAssignmentEmail";
 import * as React from "react";
@@ -16,10 +16,7 @@ async function handler(req: NextRequest) {
       return NextResponse.json({ error: "assignmentId is required" }, { status: 400 });
     }
 
-    const adminSupabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
+    const adminSupabase = createAdminClient();
 
     // 0. Verify the assignment's current state to handle Zombie Events
     const { data: existingAssignment, error: fetchError } = await adminSupabase

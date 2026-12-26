@@ -1,3 +1,4 @@
+/** @jest-environment node */
 import { signToken, verifyToken } from '../lib/auth';
 import { SignJWT, jwtVerify } from 'jose';
 

@@ -2,21 +2,14 @@
 
 import { createSafeAction } from "../safe-action";
 import { z } from "zod";
-import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
-
-// Initialize admin client to bypass RLS for in_app_notifications
-const adminSupabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 export const getNotifications = createSafeAction(
   z.object({}),
   [], // both student and teacher
-  async ({ user }) => {
+  async ({ user, supabase }) => {
     // Fetch the 20 most recent notifications for the logged-in user
-    const { data, error } = await adminSupabase
+    const { data, error } = await supabase
       .from("in_app_notifications")
       .select("*")
       .eq("user_id", user.id)
@@ -35,9 +28,9 @@ export const getNotifications = createSafeAction(
 export const markAsRead = createSafeAction(
   z.object({ notificationId: z.string() }),
   [], // both student and teacher
-  async ({ input, user }) => {
+  async ({ input, user, supabase }) => {
     // Mark a specific notification as read, ensuring it belongs to the user
-    const { error } = await adminSupabase
+    const { error } = await supabase
       .from("in_app_notifications")
       .update({ is_read: true })
       .eq("id", input.notificationId)
@@ -58,9 +51,9 @@ export const markAsRead = createSafeAction(
 export const markAllAsRead = createSafeAction(
   z.object({}),
   [], // both student and teacher
-  async ({ user }) => {
+  async ({ user, supabase }) => {
     // Mark all unread notifications for the user as read
-    const { error } = await adminSupabase
+    const { error } = await supabase
       .from("in_app_notifications")
       .update({ is_read: true })
       .eq("user_id", user.id)

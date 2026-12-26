@@ -5,7 +5,7 @@ import { requireFeedbackAccess, feedbackClient } from "../lib/feedback-server";
 jest.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "student-token" }) }) }));
 jest.mock("next/server", () => ({ after: jest.fn() }));
 jest.mock("../lib/auth", () => ({ verifyToken: async () => ({ id: "student", role: "student" }) }));
-jest.mock("../lib/supabase", () => ({ createClient: jest.fn() }));
+jest.mock("../lib/supabase-admin", () => ({ createAdminClient: jest.fn() }));
 jest.mock("../lib/feedback-server", () => ({
   requireFeedbackAccess: jest.fn(), feedbackClient: jest.fn(), cleanupFeedbackFiles: jest.fn(),
 }));

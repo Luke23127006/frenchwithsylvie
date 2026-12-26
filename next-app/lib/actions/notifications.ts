@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { verifyToken, signToken, TokenPayload } from '@/lib/auth';
-import { createClient } from '@supabase/supabase-js';
+import { createAdminClient } from '@/lib/supabase-admin';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -39,10 +39,7 @@ export async function getNotificationSettings() {
     return null;
   }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const supabase = createAdminClient();
 
   const { data, error } = await supabase
     .from('user_notification_settings')
@@ -78,10 +75,7 @@ export async function updateNotificationPreferences(
     return { error: 'Unauthorized' };
   }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const supabase = createAdminClient();
 
   const { error } = await supabase
     .from('user_notification_settings')
@@ -111,10 +105,7 @@ export async function unlinkEmail() {
     return { error: 'Unauthorized' };
   }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const supabase = createAdminClient();
 
   const { error } = await supabase
     .from('user_notification_settings')

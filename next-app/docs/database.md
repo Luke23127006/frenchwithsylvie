@@ -1,6 +1,6 @@
 # Database Schema, Storage & Security Model
 
-Migrations live in `next-app/supabase/migrations/` (26 chronological files from `20260606000000` through `20260913000000`). Local Postgres version is **17** (`supabase/config.toml`).
+Migrations live in `next-app/supabase/migrations/` (27 chronological files from `20260606000000` through `20261226000000`). Local Postgres version is **17** (`supabase/config.toml`).
 
 ## 1. Custom Enum Types
 
@@ -115,6 +115,6 @@ Migrations live in `next-app/supabase/migrations/` (26 chronological files from 
 ## 5. RLS & Access Security Pattern
 
 Because auth uses custom JWTs (not Supabase Auth), **`auth.uid()` is always `NULL`** in PostgREST requests:
-- **Locked-down tables (RLS enabled, no policies, `service_role` only)**: `user_notification_settings`, `in_app_notifications`, `user_features_seen`, `feedback_attachments`, `feedback_storage_cleanup`. Server code MUST verify `auth_token` + ownership first, then use `SUPABASE_SERVICE_ROLE_KEY`.
-- **Attachment tables (`assignment_attachments`, `submission_attachments`)**: Have RLS enabled with `auth.uid()` policies, so server actions bypass RLS with `SUPABASE_SERVICE_ROLE_KEY` after verifying the custom JWT.
-- **Core tables (`users`, `assignments`, `assignment_assignees`, `submissions`)**: RLS is not enabled and `anon` has table grants so `lib/supabase.ts` works inside `createSafeAction`. **Always gate access via `createSafeAction` / role & ownership checks in server code.**
+- **All application tables are locked down** (`20261226000000_lockdown_core_tables_rls.sql`): RLS is enabled with no `anon`/`authenticated` policies, and all `anon`/`authenticated` table & view grants are revoked (`service_role` only).
+- **Server-side enforcement**: Every server action and API route MUST verify `auth_token` (or QStash/`CRON_SECRET`) and call `lib/authz.ts` / `requireFeedbackAccess` ownership checks before querying via `createAdminClient()` (`lib/supabase-admin.ts`).
+- **Deployment note**: Deploy the updated Next.js app (using `SUPABASE_SERVICE_ROLE_KEY`) **before** pushing `20261226000000_lockdown_core_tables_rls.sql` to production.

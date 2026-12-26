@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { verifyToken, TokenPayload } from "./auth";
-import { createClient } from "./supabase";
+import { createAdminClient } from "./supabase-admin";
 import { SupabaseClient } from "@supabase/supabase-js";
 
 export type ActionContext<T> = {
@@ -38,13 +38,14 @@ export function createSafeAction<S extends z.ZodTypeAny, R>(
         return { error: `Invalid input: ${parsedInput.error.message}` };
       }
 
-      const supabase = await createClient();
+      const supabase = createAdminClient();
 
       const data = await handler({ input: parsedInput.data, user, supabase });
       return { data };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Safe action error:", error);
-      return { error: error.message || "An unexpected error occurred" };
+      const message = error instanceof Error ? error.message : "An unexpected error occurred";
+      return { error: message };
     }
   };
 }
@@ -60,13 +61,14 @@ export function createPublicAction<S extends z.ZodTypeAny, R>(
         return { error: `Invalid input: ${parsedInput.error.message}` };
       }
 
-      const supabase = await createClient();
+      const supabase = createAdminClient();
 
       const data = await handler({ input: parsedInput.data, supabase });
       return { data };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Public action error:", error);
-      return { error: error.message || "An unexpected error occurred" };
+      const message = error instanceof Error ? error.message : "An unexpected error occurred";
+      return { error: message };
     }
   };
 }

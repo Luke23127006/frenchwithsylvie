@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Resend } from "resend";
 import { NewAssignmentEmail } from "@/emails/NewAssignmentEmail";
 import * as React from "react";
-import { createClient } from "@supabase/supabase-js";
+import { requireTeacherAssignmentAccess } from "../authz";
 
 export const createAssignment = createSafeAction(
   z.object({
@@ -23,12 +23,6 @@ export const createAssignment = createSafeAction(
   }),
   ["teacher"],
   async ({ input, supabase, user }) => {
-    // We need adminSupabase to bypass RLS for inserting into assignment_attachments if standard policies don't permit it
-    const adminSupabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
-
     const { data: assignmentData, error: assignmentError } = await supabase
       .from("assignments")
       .insert([{ 
@@ -54,7 +48,7 @@ export const createAssignment = createSafeAction(
         order_index: att.orderIndex
       }));
       
-      const { error: attachmentsError } = await adminSupabase
+      const { error: attachmentsError } = await supabase
         .from("assignment_attachments")
         .insert(attachmentsToInsert);
         
@@ -100,8 +94,7 @@ export const createAssignment = createSafeAction(
           Promise.resolve().then(async () => {
             try {
               const resend = new Resend(resendApiKey);
-              const { createClient } = await import('@supabase/supabase-js');
-              const { data: studentsData, error: queryError } = await adminSupabase
+              const { data: studentsData } = await supabase
                 .from("users")
                 .select(`
                   id,
@@ -126,7 +119,7 @@ export const createAssignment = createSafeAction(
                     action_url: `/assignment/${assignmentId}`
                   };
   
-                  const { data: insertedNotification, error: insertError } = await adminSupabase
+                  const { data: insertedNotification, error: insertError } = await supabase
                     .from('in_app_notifications')
                     .insert(notificationPayload)
                     .select()
@@ -134,7 +127,7 @@ export const createAssignment = createSafeAction(
   
                   if (!insertError && insertedNotification) {
                     // 2. Emit Broadcast Event
-                    await adminSupabase.channel(`user_notifications_${student.id}`).send({
+                    await supabase.channel(`user_notifications_${student.id}`).send({
                       type: 'broadcast',
                       event: 'new_notification',
                       payload: insertedNotification
@@ -207,15 +200,20 @@ export const getAssignments = createSafeAction(
       });
       return formattedData;
     } else {
-      const { data, error } = await supabase
+      let query = supabase
         .from("assignments")
         .select(`
           *,
           submissions (id, grade),
           assignment_assignees (count)
         `)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false });
+        .is('deleted_at', null);
+
+      if (user.role !== 'admin') {
+        query = query.eq('created_by', user.id);
+      }
+
+      const { data, error } = await query.order('created_at', { ascending: false });
 
       if (error) throw new Error(error.message);
       const formattedData = data.map((assignment: any) => ({
@@ -233,12 +231,7 @@ export const getAssignmentById = createSafeAction(
   z.object({ id: z.string() }),
   [], // both
   async ({ input, user, supabase }) => {
-    const adminSupabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
-
-    const { data, error } = await adminSupabase
+    const { data, error } = await supabase
       .from("assignments")
       .select(`
         *,
@@ -259,23 +252,23 @@ export const getAssignmentById = createSafeAction(
       );
       
       if (!isAssigned) throw new Error("You are not assigned to this assignment.");
+    } else if (user.role !== "admin" && data.created_by !== user.id) {
+      throw new Error("Assignment not found or access denied.");
     }
 
-    const { assignment_assignees, ...assignmentData } = data;
+    const { assignment_assignees: _assignees, ...assignmentData } = data;
+    void _assignees;
     return assignmentData;
   }
 );
 
 export const getAssignmentDetailsForTeacher = createSafeAction(
   z.object({ assignmentId: z.string() }),
-  ["teacher"],
-  async ({ input, supabase }) => {
-    const adminSupabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
 
-    const { data: assignment, error: assignmentError } = await adminSupabase
+    const { data: assignment, error: assignmentError } = await supabase
       .from("assignments")
       .select("*, assignment_attachments(*)")
       .eq("id", input.assignmentId)
@@ -283,7 +276,7 @@ export const getAssignmentDetailsForTeacher = createSafeAction(
 
     if (assignmentError) throw new Error(assignmentError.message);
 
-    const { data: assigneesData, error: assigneesError } = await adminSupabase
+    const { data: assigneesData, error: assigneesError } = await supabase
       .from("assignment_assignees")
       .select(`
         student_id,
@@ -293,7 +286,7 @@ export const getAssignmentDetailsForTeacher = createSafeAction(
 
     if (assigneesError) throw new Error(assigneesError.message);
 
-    const { data: submissionsData, error: submissionsError } = await adminSupabase
+    const { data: submissionsData, error: submissionsError } = await supabase
       .from("submissions")
       .select(`
         *,
@@ -332,8 +325,10 @@ export const updateAssignees = createSafeAction(
     assignmentId: z.string(),
     newAssigneeIds: z.array(z.string())
   }),
-  ["teacher"],
-  async ({ input, supabase }) => {
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
+
     const { error: deleteError } = await supabase.from("assignment_assignees").delete().eq("assignment_id", input.assignmentId);
     if (deleteError) throw new Error(deleteError.message);
 
@@ -356,8 +351,10 @@ export const updateAssignmentTitle = createSafeAction(
     assignmentId: z.string(),
     title: z.string().min(1)
   }),
-  ["teacher"],
-  async ({ input, supabase }) => {
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
+
     const { data, error } = await supabase
       .from("assignments")
       .update({ title: input.title })
@@ -378,8 +375,10 @@ export const updateAssignmentFormat = createSafeAction(
     assignmentId: z.string(),
     submissionFormat: z.enum(["DOCUMENT", "AUDIO", "BOTH"])
   }),
-  ["teacher"],
-  async ({ input, supabase }) => {
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
+
     // Check if there are any submissions
     const { count, error: countError } = await supabase
       .from("submissions")
@@ -411,8 +410,10 @@ export const toggleHideAssignment = createSafeAction(
     assignmentId: z.string(),
     isHidden: z.boolean()
   }),
-  ["teacher"],
-  async ({ input, supabase }) => {
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
+
     const { error } = await supabase
       .from("assignments")
       .update({ is_hidden: input.isHidden })
@@ -427,8 +428,10 @@ export const toggleHideAssignment = createSafeAction(
 
 export const moveToTrash = createSafeAction(
   z.object({ assignmentId: z.string() }),
-  ["teacher"],
-  async ({ input, supabase }) => {
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
+
     const { error } = await supabase
       .from("assignments")
       .update({ deleted_at: new Date().toISOString() })
@@ -443,8 +446,10 @@ export const moveToTrash = createSafeAction(
 
 export const restoreAssignment = createSafeAction(
   z.object({ assignmentId: z.string() }),
-  ["teacher"],
-  async ({ input, supabase }) => {
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
+
     const { error } = await supabase
       .from("assignments")
       .update({ deleted_at: null })
@@ -459,8 +464,10 @@ export const restoreAssignment = createSafeAction(
 
 export const permanentlyDeleteAssignment = createSafeAction(
   z.object({ assignmentId: z.string() }),
-  ["teacher"],
-  async ({ input, supabase }) => {
+  ["teacher", "admin"],
+  async ({ input, user, supabase }) => {
+    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
+
     const { error } = await supabase
       .from("assignments")
       .delete()
@@ -475,16 +482,21 @@ export const permanentlyDeleteAssignment = createSafeAction(
 
 export const getTrashedAssignments = createSafeAction(
   z.object({}),
-  ["teacher"],
-  async ({ supabase }) => {
-    const { data, error } = await supabase
+  ["teacher", "admin"],
+  async ({ user, supabase }) => {
+    let query = supabase
       .from("assignments")
       .select(`
         *,
         submissions (count)
       `)
-      .not("deleted_at", "is", null)
-      .order("deleted_at", { ascending: false });
+      .not("deleted_at", "is", null);
+
+    if (user.role !== "admin") {
+      query = query.eq("created_by", user.id);
+    }
+
+    const { data, error } = await query.order("deleted_at", { ascending: false });
 
     if (error) throw new Error(error.message);
 

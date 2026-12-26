@@ -1,13 +1,11 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
 import { PDFDocument } from "pdf-lib";
 import type { TokenPayload } from "./auth";
 import { FEEDBACK_BUCKET, MAX_FEEDBACK_FILE_SIZE, type FeedbackAttachment } from "./feedback";
+import { createAdminClient } from "./supabase-admin";
 
 export function feedbackClient() {
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  return createAdminClient();
 }
 
 type FeedbackClient = ReturnType<typeof feedbackClient>;

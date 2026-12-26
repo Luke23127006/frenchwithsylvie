@@ -1,3 +1,4 @@
+/** @jest-environment node */
 import { proxy } from '../proxy';
 import { NextResponse, NextRequest } from 'next/server';
 import { verifyToken } from '../lib/auth';

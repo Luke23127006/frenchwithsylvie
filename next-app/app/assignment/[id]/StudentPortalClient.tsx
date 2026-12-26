@@ -445,12 +445,18 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
                   <p className="text-green-700 font-medium">
                     {submittedAttachments.length} attachments submitted.
                   </p>
-                  <div className="flex justify-center space-x-4 mt-4">
-                    <Button variant="destructive" disabled={isPending} onClick={handleRemove}>
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      {isPending ? "Removing..." : "Remove Submission"}
-                    </Button>
-                  </div>
+                  {submission?.grade !== null && submission?.grade !== undefined ? (
+                    <p className="text-xs text-slate-600">
+                      This submission has been graded and can no longer be removed.
+                    </p>
+                  ) : (
+                    <div className="flex justify-center space-x-4 mt-4">
+                      <Button variant="destructive" disabled={isPending} onClick={handleRemove}>
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        {isPending ? "Removing..." : "Remove Submission"}
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 

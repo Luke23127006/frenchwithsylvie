@@ -8,6 +8,11 @@ import confetti from 'canvas-confetti';
 // Mock confetti
 jest.mock('canvas-confetti', () => jest.fn());
 
+// Mock auth server action so Jest does not import ESM jose via lib/auth
+jest.mock('../lib/actions/auth', () => ({
+  updateOnboardingState: jest.fn().mockResolvedValue({ data: { success: true } }),
+}));
+
 // Mock next/navigation
 jest.mock('next/navigation', () => ({
   useRouter: () => ({

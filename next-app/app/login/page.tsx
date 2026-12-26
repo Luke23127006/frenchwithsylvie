@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { handleLogin } from "@/lib/actions/auth";
+import { sanitizeRedirectUrl } from "@/lib/redirect";
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
@@ -38,18 +39,12 @@ export default function LoginPage() {
         password,
         redirectUrl: redirectUrlStr
       });
-      console.log("LOGIN RESULT:", JSON.stringify(result));
       
       if (result?.error) {
         // Render the error state UI
         setError(result.error);
       } else {
-        if (result?.data?.redirectUrl) {
-          window.location.href = result.data.redirectUrl;
-        } else {
-          // Default to student if undefined, though it shouldn't be
-          window.location.href = "/student";
-        }
+        window.location.href = sanitizeRedirectUrl(result?.data?.redirectUrl, "/student");
         // Keep the loading state active indefinitely while the page unloads
         await new Promise(() => {});
       }

@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { signToken } from "../auth";
+import { sanitizeRedirectUrl } from "../redirect";
 import { createSafeAction, createPublicAction } from "../safe-action";
 import { z } from "zod";
 
@@ -16,8 +17,6 @@ const loginSchema = z.object({
 export const handleLogin = createPublicAction(
   loginSchema,
   async ({ input, supabase }) => {
-    let redirectUrl = input.redirectUrl || "";
-    
     const { data: user, error } = await supabase
       .from("users")
       .select("*")
@@ -51,9 +50,8 @@ export const handleLogin = createPublicAction(
       maxAge: 60 * 60 * 24, // 1 day
     });
 
-    if (!redirectUrl) {
-      redirectUrl = user.role === "student" ? "/student" : "/dashboard";
-    }
+    const defaultRedirect = user.role === "student" ? "/student" : "/dashboard";
+    const redirectUrl = sanitizeRedirectUrl(input.redirectUrl, defaultRedirect);
 
     return { redirectUrl };
   }

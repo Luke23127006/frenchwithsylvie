@@ -44,8 +44,8 @@ npm run test:email <email>       # Send sample Resend emails (scripts/test-email
 
 ## 3. Testing Setup
 
-- **Jest (`npm test`)**: Configured in `jest.config.ts` (`ts-jest`, `jest-environment-jsdom`, `dotenv/config`, `@/*` alias).
-  - Unit & component tests in `__tests__/`: `analytics.test.ts`, `auth.test.ts`, `feedback.test.ts`, `feedback-actions.test.ts`, `submission-review.test.ts`, `proxy.test.ts`, `layout.test.tsx`, `theme-provider.test.tsx`, `OnboardingTutorial.test.tsx`, `OnboardingSpotlight.test.tsx`.
+- **Jest (`npm test`)**: Configured in `jest.config.ts` (`ts-jest`, `jest-environment-jsdom`, `dotenv/config`, `@/*` alias, ignores `e2e/`).
+  - Unit & component tests in `__tests__/`: `analytics.test.ts`, `auth.test.ts`, `authz.test.ts`, `feedback.test.ts`, `feedback-actions.test.ts`, `submission-review.test.ts`, `proxy.test.ts`, `layout.test.tsx`, `theme-provider.test.tsx`, `OnboardingTutorial.test.tsx`, `OnboardingSpotlight.test.tsx`.
   - Fixtures in `__tests__/assets/{audio,pdf}/`.
 - **Playwright E2E (`npm run test:e2e`, `npm run test:e2e:ui`)**: Configured in `playwright.config.ts` (Chromium, `baseURL: http://localhost:3000`).
   - Specs in `e2e/`: `auth.spec.ts`, `teacher.spec.ts`, `student.spec.ts`, `submission_flow.spec.ts`, `feedback.spec.ts`, `actions.spec.ts`, `google_link.spec.ts`, `theme.spec.ts`.
@@ -55,8 +55,8 @@ npm run test:email <email>       # Send sample Resend emails (scripts/test-email
 
 - **Next.js 16 Rules**: Heed `next-app/AGENTS.md` — Next.js 16 uses `proxy.ts` (not `middleware.ts`), async `cookies()` / `params`, and `after()` from `next/server`. Consult `node_modules/next/dist/docs/` if unsure about Next.js 16 APIs.
 - **Server Actions**: Always wrap authenticated mutations/queries in `createSafeAction` (`lib/safe-action.ts`) with Zod schemas and explicit role arrays. Always call `revalidatePath(...)` for affected teacher, student, and analytics routes.
-- **Service-Role Safety**: Whenever using `SUPABASE_SERVICE_ROLE_KEY`, verify both the user's JWT and resource ownership (e.g., `assignments.created_by === user.id` or `submissions.student_id === user.id`) before querying or mutating.
-- **HTML Safety**: Rich-text feedback from TipTap is stored as HTML and must be sanitized with `isomorphic-dompurify` before rendering via `dangerouslySetInnerHTML`.
+- **Service-Role Safety**: Always obtain the Supabase client via `createAdminClient()` (`lib/supabase-admin.ts`, injected into `createSafeAction`) and verify resource ownership with `lib/authz.ts` or `requireFeedbackAccess` before reading or mutating.
+- **HTML Safety**: Rich-text feedback from TipTap is stored as HTML and must be sanitized with `isomorphic-dompurify` before rendering via `dangerouslySetInnerHTML` (both in UI and email templates).
 - **Adding UI Components**: Use shadcn/ui (`npx shadcn@latest add <component>`); design tokens are OKLCH CSS variables in `app/globals.css`.
 
 ## 5. Known Gotchas & Legacy Items

@@ -13,14 +13,15 @@
 
 > **Critical architectural fact**: This app does **not** use Supabase Auth. All authentication is custom JWT + `public.users`.
 
-- **Password & Login (`lib/actions/auth.ts`)**: Passwords are stored as bcrypt hashes (`bcryptjs`, 10 rounds) on `public.users`. `handleLogin` verifies credentials, signs a 1-day HS256 JWT (`lib/auth.ts`, `jose`, `JWT_SECRET`), and sets the `httpOnly`, `sameSite: "lax"` cookie `auth_token`.
+- **Password & Login (`lib/actions/auth.ts`)**: Passwords are stored as bcrypt hashes (`bcryptjs`, 10 rounds) on `public.users`. `handleLogin` verifies credentials, signs a 1-day HS256 JWT (`lib/auth.ts`, `jose`, `JWT_SECRET`), sets the `httpOnly`, `sameSite: "lax"` cookie `auth_token`, and validates `redirectUrl` via `sanitizeRedirectUrl` (`lib/redirect.ts`) to prevent open redirects.
 - **JWT Payload (`TokenPayload`)**: `{ id, username, full_name, role: "teacher" | "student" | "admin", state: "PENDING" | "COMPLETED" }`.
 - **Server Action Wrapper (`lib/safe-action.ts`)**:
-  - `createSafeAction(schema, roles, handler)`: Reads & verifies `auth_token`, enforces `roles` (empty array `[]` = any authenticated user), validates input with Zod, creates an anon Supabase server client (`lib/supabase.ts`), and returns `{ data?, error?, authError? }`.
-  - `createPublicAction(schema, handler)`: Validates input with Zod and provides an anon Supabase client (used for `handleLogin`).
-- **Dual Supabase Client Pattern**:
-  - `lib/supabase.ts` (`createClient()`): Uses `NEXT_PUBLIC_SUPABASE_ANON_KEY` via `@supabase/ssr`. Used for tables with anon grants (`users`, `assignments`, `assignment_assignees`, `submissions`).
-  - **Service-Role Admin Client** (`createClient(URL, SUPABASE_SERVICE_ROLE_KEY)`): Used inside server actions and API routes **after** verifying the custom JWT and ownership/role checks. Required for locked-down tables with RLS enabled and no policies (`user_notification_settings`, `in_app_notifications`, `user_features_seen`, `feedback_attachments`, `feedback_storage_cleanup`), signed storage URLs, attachment tables whose RLS policies reference `auth.uid()` (which is always null under custom JWT), and the `save_submission_review` RPC.
+  - `createSafeAction(schema, roles, handler)`: Reads & verifies `auth_token`, enforces `roles` (empty array `[]` = any authenticated user), validates input with Zod, creates the server-only admin Supabase client (`lib/supabase-admin.ts`), and returns `{ data?, error?, authError? }`.
+  - `createPublicAction(schema, handler)`: Validates input with Zod and provides `createAdminClient()` (used for `handleLogin`).
+- **Centralized Server-Only Supabase Client & Authorization**:
+  - `lib/supabase-admin.ts` (`createAdminClient()`, guarded with `import "server-only"`): The single lazy-initialized `SUPABASE_SERVICE_ROLE_KEY` client used across all server actions and API routes after verifying the custom JWT.
+  - `lib/authz.ts` (`requireTeacherAssignmentAccess`, `requireStudentAssignmentAccess`) and `lib/feedback-server.ts` (`requireFeedbackAccess`): Enforce resource ownership (`assignments.created_by === user.id`, with `admin` override) and student assignment membership before reading or mutating data.
+  - Browser clients (e.g., `NotificationFeed.tsx` Realtime Broadcast) only use `NEXT_PUBLIC_SUPABASE_ANON_KEY`, which has zero PostgREST table grants once RLS lockdown is applied.
 
 ## 3. File Upload & Storage Architecture
 
