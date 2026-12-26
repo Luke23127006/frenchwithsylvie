@@ -10,9 +10,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { format, subDays, startOfYear, isAfter, isBefore, parseISO } from "date-fns";
+import { format, subDays, startOfYear, isAfter, isBefore } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 
@@ -38,35 +37,35 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
 
     if (range === "last_7_days") {
       const threshold = subDays(now, 7);
-      filtered = filtered.filter(d => isAfter(new Date(d.submitted_at), threshold));
+      filtered = filtered.filter((d) => isAfter(new Date(d.submitted_at), threshold));
     } else if (range === "last_30_days") {
       const threshold = subDays(now, 30);
-      filtered = filtered.filter(d => isAfter(new Date(d.submitted_at), threshold));
+      filtered = filtered.filter((d) => isAfter(new Date(d.submitted_at), threshold));
     } else if (range === "this_year") {
       const threshold = startOfYear(now);
-      filtered = filtered.filter(d => isAfter(new Date(d.submitted_at), threshold));
+      filtered = filtered.filter((d) => isAfter(new Date(d.submitted_at), threshold));
     } else if (range === "custom" && customStart && customEnd) {
-      // Create copies to avoid mutating state
       const start = new Date(customStart);
       const end = new Date(customEnd);
-      end.setHours(23, 59, 59, 999); // Include the whole end day
+      end.setHours(23, 59, 59, 999);
 
-      filtered = filtered.filter(d => {
+      filtered = filtered.filter((d) => {
         const date = new Date(d.submitted_at);
         return isAfter(date, start) && isBefore(date, end);
       });
     }
 
-    return filtered.map(sub => ({
+    return filtered.map((sub) => ({
       ...sub,
       dateFormatted: format(new Date(sub.submitted_at), "MMM dd, yyyy"),
     }));
   }, [data, range, customStart, customEnd]);
 
-  const gradedData = filteredData.filter(d => d.numeric_grade !== null);
-  const averageScore = gradedData.length > 0 
-    ? gradedData.reduce((acc, curr) => acc + curr.numeric_grade!, 0) / gradedData.length 
-    : 0;
+  const gradedData = filteredData.filter((d) => d.numeric_grade !== null);
+  const averageScore =
+    gradedData.length > 0
+      ? gradedData.reduce((acc, curr) => acc + curr.numeric_grade!, 0) / gradedData.length
+      : 0;
 
   return (
     <div className="space-y-4">
@@ -91,18 +90,16 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
           {range === "custom" && (
             <div className="flex flex-col sm:flex-row gap-4 items-center">
               <div className="p-2 border rounded-md bg-muted/10 relative">
-                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Start</span>
-                <DatePicker 
-                  date={customStart} 
-                  setDate={setCustomStart} 
-                />
+                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  Start
+                </span>
+                <DatePicker date={customStart} setDate={setCustomStart} />
               </div>
               <div className="p-2 border rounded-md bg-muted/10 relative">
-                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">End</span>
-                <DatePicker 
-                  date={customEnd} 
-                  setDate={setCustomEnd} 
-                />
+                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  End
+                </span>
+                <DatePicker date={customEnd} setDate={setCustomEnd} />
               </div>
             </div>
           )}
@@ -111,7 +108,7 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
         <div className="text-right pb-1">
           <p className="text-sm text-muted-foreground">Range Average</p>
           <p className="text-2xl font-bold text-primary">
-            {gradedData.length > 0 ? averageScore.toFixed(2) : 'N/A'}
+            {gradedData.length > 0 ? averageScore.toFixed(2) : "N/A"}
           </p>
         </div>
       </div>
@@ -119,30 +116,31 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
       <div className="w-full h-[300px] mt-4 print:h-[250px] print:mt-0">
         {filteredData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={filteredData}
-              margin={{ top: 20, right: 30, left: 0, bottom: 0 }}
-            >
+            <LineChart data={filteredData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-              <XAxis 
-                dataKey="dateFormatted" 
-                tick={{ fill: '#6b7280', fontSize: 12 }}
+              <XAxis
+                dataKey="dateFormatted"
+                tick={{ fill: "#6b7280", fontSize: 12 }}
                 tickMargin={10}
                 axisLine={false}
                 tickLine={false}
               />
-              <YAxis 
-                domain={[0, 100]} 
-                tick={{ fill: '#6b7280', fontSize: 12 }}
+              <YAxis
+                domain={[0, 100]}
+                tick={{ fill: "#6b7280", fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
               />
-              <Tooltip 
-                contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                labelStyle={{ fontWeight: 'bold', color: '#111827', marginBottom: '4px' }}
-                formatter={(value: any, name: any, props: any) => [
-                  value === null ? 'Not Graded' : `${value}/100`, 
-                  props.payload.assignment_title
+              <Tooltip
+                contentStyle={{
+                  borderRadius: "8px",
+                  border: "none",
+                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                }}
+                labelStyle={{ fontWeight: "bold", color: "#111827", marginBottom: "4px" }}
+                formatter={(value, _name, item) => [
+                  value === null || value === undefined ? "Not Graded" : `${value}/100`,
+                  (item?.payload as { assignment_title?: string } | undefined)?.assignment_title ?? "Assignment",
                 ]}
               />
               <Line
@@ -152,7 +150,7 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
                 strokeWidth={3}
                 dot={{ r: 4, fill: "#3b82f6", strokeWidth: 2, stroke: "#fff" }}
                 activeDot={{ r: 6 }}
-                connectNulls={true} 
+                connectNulls={true}
               />
             </LineChart>
           </ResponsiveContainer>

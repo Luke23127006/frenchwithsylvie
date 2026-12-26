@@ -1,4 +1,5 @@
 import { getAssignments } from "@/lib/actions/assignments";
+import type { StudentAssignmentSummary } from "@/lib/types";
 import StudentDashboardClient from "./StudentDashboardClient";
 
 export default async function StudentDashboardData() {
@@ -13,5 +14,9 @@ export default async function StudentDashboardData() {
     );
   }
 
-  return <StudentDashboardClient assignments={assignments || []} />;
+  return (
+    <StudentDashboardClient
+      assignments={(assignments as StudentAssignmentSummary[]) || []}
+    />
+  );
 }

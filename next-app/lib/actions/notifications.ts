@@ -1,23 +1,38 @@
-'use server';
+"use server";
 
-import { cookies } from 'next/headers';
-import { verifyToken, signToken, TokenPayload } from '@/lib/auth';
-import { createAdminClient } from '@/lib/supabase-admin';
-import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { signToken } from "@/lib/auth";
+import { createSafeAction } from "@/lib/safe-action";
+import type { NotificationSettingsData } from "@/lib/types";
 
-export async function generateOAuthState() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
+export const generateOAuthState = createSafeAction(
+  z.object({}),
+  [],
+  async ({ user }): Promise<string> => {
+    return await signToken({ id: user.id, role: user.role, state: user.state });
+  }
+);
 
-  if (!token) return null;
+export const getNotificationSettings = createSafeAction(
+  z.object({}),
+  [],
+  async ({ user, supabase }): Promise<NotificationSettingsData | null> => {
+    const { data, error } = await supabase
+      .from("user_notification_settings")
+      .select(
+        "email, notify_new_assignment, notify_assignment_graded, notify_deadline_reminder, notify_submission_received"
+      )
+      .eq("user_id", user.id)
+      .maybeSingle();
 
-  const payload = (await verifyToken(token)) as TokenPayload | null;
-  if (!payload || !payload.id) return null;
+    if (error || !data) {
+      return null;
+    }
 
-  // Create a short-lived token just for the OAuth state
-  return await signToken({ id: payload.id, role: payload.role, state: payload.state });
-}
+    return data;
+  }
+);
 
 const updatePreferencesSchema = z.object({
   notify_new_assignment: z.boolean().optional(),
@@ -26,98 +41,42 @@ const updatePreferencesSchema = z.object({
   notify_submission_received: z.boolean().optional(),
 });
 
-export async function getNotificationSettings() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
+export const updateNotificationPreferences = createSafeAction(
+  updatePreferencesSchema,
+  [],
+  async ({ input, user, supabase }) => {
+    const { error } = await supabase
+      .from("user_notification_settings")
+      .update(input)
+      .eq("user_id", user.id);
 
-  if (!token) {
-    return null;
+    if (error) {
+      console.error("Failed to update notification preferences:", error);
+      throw new Error("Failed to update preferences");
+    }
+
+    revalidatePath("/dashboard");
+    revalidatePath("/student");
+    return { success: true };
   }
+);
 
-  const payload = (await verifyToken(token)) as TokenPayload | null;
-  if (!payload || !payload.id) {
-    return null;
+export const unlinkEmail = createSafeAction(
+  z.object({}),
+  [],
+  async ({ user, supabase }) => {
+    const { error } = await supabase
+      .from("user_notification_settings")
+      .delete()
+      .eq("user_id", user.id);
+
+    if (error) {
+      console.error("Failed to unlink email:", error);
+      throw new Error("Failed to unlink email");
+    }
+
+    revalidatePath("/dashboard");
+    revalidatePath("/student");
+    return { success: true };
   }
-
-  const supabase = createAdminClient();
-
-  const { data, error } = await supabase
-    .from('user_notification_settings')
-    .select('*')
-    .eq('user_id', payload.id)
-    .single();
-
-  if (error || !data) {
-    return null;
-  }
-
-  return data;
-}
-
-export async function updateNotificationPreferences(
-  preferences: z.infer<typeof updatePreferencesSchema>
-) {
-  const parsed = updatePreferencesSchema.safeParse(preferences);
-  
-  if (!parsed.success) {
-    return { error: 'Invalid preferences format' };
-  }
-
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
-
-  if (!token) {
-    return { error: 'Unauthorized' };
-  }
-
-  const payload = (await verifyToken(token)) as TokenPayload | null;
-  if (!payload || !payload.id) {
-    return { error: 'Unauthorized' };
-  }
-
-  const supabase = createAdminClient();
-
-  const { error } = await supabase
-    .from('user_notification_settings')
-    .update(parsed.data)
-    .eq('user_id', payload.id);
-
-  if (error) {
-    console.error('Failed to update notification preferences:', error);
-    return { error: 'Failed to update preferences' };
-  }
-
-  revalidatePath('/dashboard');
-  revalidatePath('/student');
-  return { success: true };
-}
-
-export async function unlinkEmail() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('auth_token')?.value;
-
-  if (!token) {
-    return { error: 'Unauthorized' };
-  }
-
-  const payload = (await verifyToken(token)) as TokenPayload | null;
-  if (!payload || !payload.id) {
-    return { error: 'Unauthorized' };
-  }
-
-  const supabase = createAdminClient();
-
-  const { error } = await supabase
-    .from('user_notification_settings')
-    .delete()
-    .eq('user_id', payload.id);
-
-  if (error) {
-    console.error('Failed to unlink email:', error);
-    return { error: 'Failed to unlink email' };
-  }
-
-  revalidatePath('/dashboard');
-  revalidatePath('/student');
-  return { success: true };
-}
+);

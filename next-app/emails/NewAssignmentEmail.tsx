@@ -12,6 +12,7 @@ import {
   Tailwind,
 } from '@react-email/components';
 import * as React from 'react';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 interface NewAssignmentEmailProps {
   studentName: string;
@@ -27,7 +28,7 @@ export const NewAssignmentEmail = ({
   assignmentLink,
 }: NewAssignmentEmailProps) => {
   const previewText = `New Assignment from ${teacherName}: ${assignmentTitle}`;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ? `https://${process.env.NEXT_PUBLIC_APP_URL}` : 'http://localhost:3000';
+  const baseUrl = getAppBaseUrl('http://localhost:3000');
   
   // Use a public url of the actual logo for local testing so email clients can render it
   const logoUrl = process.env.NODE_ENV === 'development'
@@ -81,7 +82,7 @@ export const NewAssignmentEmail = ({
               </Text>
               
               <Text className="text-slate-700 text-[15px] leading-[24px] m-0 mb-[32px]">
-                Don't forget to submit your work before the deadline to stay on track. If you have any questions or need help, feel free to reach out. Bon courage!
+                Don&apos;t forget to submit your work before the deadline to stay on track. If you have any questions or need help, feel free to reach out. Bon courage!
               </Text>
 
               <Text className="text-slate-700 text-[15px] leading-[24px] m-0 mb-[4px]">

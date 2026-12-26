@@ -1,8 +1,7 @@
 "use client";
 
-import { FileText, ArrowRight, CheckCircle2 } from "lucide-react";
+import { FileText, ArrowRight, CheckCircle2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { logout } from "@/lib/actions/auth";
 import {
   Card,
   CardContent,
@@ -15,7 +14,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -23,9 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { StudentAssignmentSummary } from "@/lib/types";
 
 interface StudentDashboardClientProps {
-  assignments: any[];
+  assignments: StudentAssignmentSummary[];
 }
 
 export default function StudentDashboardClient({ assignments }: StudentDashboardClientProps) {

@@ -1,20 +1,15 @@
 'use client';
 
 import { useTransition, useOptimistic } from 'react';
-import { Bell, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { updateNotificationPreferences, unlinkEmail } from '@/lib/actions/notifications';
+import { updateNotificationPreferences, unlinkEmail, generateOAuthState } from '@/lib/actions/notifications';
+import type { NotificationSettingsData } from '@/lib/types';
 import toast from 'react-hot-toast';
 
-export type NotificationSettingsData = {
-  email: string | null;
-  notify_new_assignment: boolean;
-  notify_assignment_graded: boolean;
-  notify_deadline_reminder: boolean;
-  notify_submission_received: boolean;
-};
+export type { NotificationSettingsData };
 
 interface NotificationSettingsProps {
   initialSettings: NotificationSettingsData | null;
@@ -47,8 +42,8 @@ export default function NotificationSettings({ initialSettings, isTeacher }: Not
 
     // Run transition to get a secure state token
     startTransition(async () => {
-      const { generateOAuthState } = await import('@/lib/actions/notifications');
-      const stateToken = await generateOAuthState();
+      const stateResult = await generateOAuthState({});
+      const stateToken = stateResult.data;
       
       if (!stateToken) {
         toast.error('Failed to generate secure OAuth state.');
@@ -84,7 +79,7 @@ export default function NotificationSettings({ initialSettings, isTeacher }: Not
       // Optimistically unlink
       setOptimisticSettings({ email: null });
 
-      const result = await unlinkEmail();
+      const result = await unlinkEmail({});
       if (result.error) {
         toast.error(result.error);
       } else {

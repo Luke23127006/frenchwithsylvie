@@ -13,6 +13,7 @@ import {
 } from '@react-email/components';
 import * as React from 'react';
 import DOMPurify from 'isomorphic-dompurify';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 interface AssignmentGradedEmailProps {
   studentName: string;
@@ -32,7 +33,7 @@ export const AssignmentGradedEmail = ({
   feedback,
 }: AssignmentGradedEmailProps) => {
   const previewText = `${teacherName} graded your assignment: ${assignmentTitle}`;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ? `https://${process.env.NEXT_PUBLIC_APP_URL}` : 'http://localhost:3000';
+  const baseUrl = getAppBaseUrl('http://localhost:3000');
 
   // Use a public url of the actual logo for local testing so email clients can render it
   const logoUrl = process.env.NODE_ENV === 'development'

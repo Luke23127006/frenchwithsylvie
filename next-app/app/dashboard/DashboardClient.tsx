@@ -4,8 +4,8 @@ import { useState, useTransition, useEffect } from "react";
 import { Copy, FileText, Search, Eye, EyeOff, Trash2, RefreshCw, Plus, Mic, FileAudio, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createAssignment, toggleHideAssignment, moveToTrash, restoreAssignment, permanentlyDeleteAssignment } from "@/lib/actions/assignments";
-import { getSignedUploadUrls } from "@/lib/actions/storage";
-import { createClient } from "@supabase/supabase-js";
+import { uploadAttachmentsToBucket } from "@/lib/upload";
+import type { StudentSummary, TeacherAssignmentSummary, TrashedAssignmentSummary } from "@/lib/types";
 import {
   Card,
   CardContent,
@@ -46,17 +46,14 @@ import Link from "next/link";
 import { MultiAttachmentUploader, StagedAttachment } from "@/components/MultiAttachmentUploader";
 import { DatePickerTime } from "@/components/ui/date-picker-time";
 
-interface Student {
-  id: string;
-  full_name: string;
-  username: string;
+interface DashboardClientProps {
+  assignments: TeacherAssignmentSummary[];
+  students: StudentSummary[];
+  trashedAssignments?: TrashedAssignmentSummary[];
 }
 
-interface DashboardClientProps {
-  assignments: any[];
-  students: Student[];
-  trashedAssignments?: any[];
-}
+type StatusFilter = "all" | "needs_grading" | "waiting" | "completed" | "scheduled";
+type SortBy = "date_desc" | "date_asc" | "title_asc" | "title_desc";
 
 export default function DashboardClient({ assignments, students, trashedAssignments = [] }: DashboardClientProps) {
   const [title, setTitle] = useState("");
@@ -70,8 +67,8 @@ export default function DashboardClient({ assignments, students, trashedAssignme
   const [isRecording, setIsRecording] = useState(false);
   
   const [assignmentSearch, setAssignmentSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "needs_grading" | "waiting" | "completed" | "scheduled">("all");
-  const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "title_asc" | "title_desc">("date_desc");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [sortBy, setSortBy] = useState<SortBy>("date_desc");
   const [isScheduled, setIsScheduled] = useState(false);
   const [publishAt, setPublishAt] = useState(() => {
     const tomorrow = new Date();
@@ -138,57 +135,15 @@ export default function DashboardClient({ assignments, students, trashedAssignme
     setUploadProgress({});
 
     try {
-      const uploadedAttachments: { fileName: string, fileUrl: string, fileType: "document" | "audio", orderIndex: number }[] = [];
+      const uploadedAttachments = await uploadAttachmentsToBucket({
+        bucketName: "assignments",
+        attachments: stagedAttachments,
+        onProgress: (att, percentage) => {
+          setUploadProgress((prev) => ({ ...prev, [att.name]: percentage }));
+        },
+      });
 
-      for (let i = 0; i < stagedAttachments.length; i++) {
-        const att = stagedAttachments[i];
-        const fileToUpload = att.file || new File([att.blob!], att.name, { type: att.blob!.type });
-        
-        const fileMetadata = [{ fileName: fileToUpload.name, bucketName: "assignments" }];
-        const signedUrlResult = await getSignedUploadUrls({ files: fileMetadata });
-        
-        if (signedUrlResult.error || !signedUrlResult.data) {
-          throw new Error(`Failed to initialize upload for ${att.name}`);
-        }
-
-        const { path, token, publicUrl } = signedUrlResult.data[0];
-        const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/upload/sign/assignments/${path}?token=${token}`;
-
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open("PUT", url, true);
-          xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-          xhr.setRequestHeader("Authorization", `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`);
-          xhr.setRequestHeader("Content-Type", fileToUpload.type || "application/octet-stream");
-
-          xhr.upload.onprogress = (event) => {
-            if (event.lengthComputable) {
-              const percentage = Math.round((event.loaded / event.total) * 100);
-              setUploadProgress(prev => ({ ...prev, [att.name]: percentage }));
-            }
-          };
-
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              setUploadProgress(prev => ({ ...prev, [att.name]: 100 }));
-              resolve();
-            } else {
-              reject(new Error(`Failed to upload ${att.name}`));
-            }
-          };
-          xhr.onerror = () => reject(new Error(`Network error uploading ${att.name}`));
-          xhr.send(fileToUpload);
-        });
-
-        uploadedAttachments.push({
-          fileName: att.name,
-          fileUrl: publicUrl,
-          fileType: att.type,
-          orderIndex: i
-        });
-      }
-
-      // 4. Create assignment
+      // Create assignment
       startTransition(async () => {
         const createResult = await createAssignment({ 
           title, 
@@ -212,8 +167,9 @@ export default function DashboardClient({ assignments, students, trashedAssignme
         setUploadProgress({});
       });
 
-    } catch (error: any) {
-      toast.error(`Error: ${error.message}`);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Upload failed";
+      toast.error(`Error: ${message}`);
       setIsUploading(false);
     }
   };
@@ -262,7 +218,7 @@ export default function DashboardClient({ assignments, students, trashedAssignme
     });
   };
 
-  const getAssignmentState = (assignment: any) => {
+  const getAssignmentState = (assignment: TeacherAssignmentSummary) => {
     if (assignment.publish_at) return "scheduled";
     
     const ungraded = assignment.ungraded_submissions_count || 0;
@@ -297,8 +253,8 @@ export default function DashboardClient({ assignments, students, trashedAssignme
       return true;
     })
     .sort((a, b) => {
-      if (sortBy === "date_desc") return new Date(b.deleted_at).getTime() - new Date(a.deleted_at).getTime();
-      if (sortBy === "date_asc") return new Date(a.deleted_at).getTime() - new Date(b.deleted_at).getTime();
+      if (sortBy === "date_desc") return new Date(b.deleted_at || 0).getTime() - new Date(a.deleted_at || 0).getTime();
+      if (sortBy === "date_asc") return new Date(a.deleted_at || 0).getTime() - new Date(b.deleted_at || 0).getTime();
       if (sortBy === "title_asc") return a.title.localeCompare(b.title);
       if (sortBy === "title_desc") return b.title.localeCompare(a.title);
       return 0;
@@ -355,8 +311,7 @@ export default function DashboardClient({ assignments, students, trashedAssignme
                 onRecordingChange={setIsRecording}
               />
               <Button 
-                type="button" 
-                onClick={(e: any) => handleCreateAssignment(e)} 
+                type="submit" 
                 className="w-full md:w-auto" 
                 disabled={isPending || isUploading || isRecording}
               >
@@ -460,7 +415,7 @@ export default function DashboardClient({ assignments, students, trashedAssignme
                 />
               </div>
               {activeTab === "active" && (
-                <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
                   <SelectTrigger className="w-[160px]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
@@ -473,7 +428,7 @@ export default function DashboardClient({ assignments, students, trashedAssignme
                   </SelectContent>
                 </Select>
               )}
-              <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
+              <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
                 <SelectTrigger className="w-[160px]">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
@@ -530,7 +485,7 @@ export default function DashboardClient({ assignments, students, trashedAssignme
                           let label = "No Assignees";
                           let color = "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300";
                           
-                          if (stateVal === "scheduled") {
+                          if (stateVal === "scheduled" && assignment.publish_at) {
                             const timeStr = new Date(assignment.publish_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
                             label = `Scheduled: ${timeStr}`;
                             color = "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300";
@@ -608,7 +563,7 @@ export default function DashboardClient({ assignments, students, trashedAssignme
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        Deleted: {new Date(assignment.deleted_at).toLocaleDateString()}
+                        Deleted: {assignment.deleted_at ? new Date(assignment.deleted_at).toLocaleDateString() : "-"}
                       </TableCell>
                       <TableCell className="text-center text-muted-foreground">{assignment.submissions_count || 0}</TableCell>
                       <TableCell className="text-center text-muted-foreground">-</TableCell>

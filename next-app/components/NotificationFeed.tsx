@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import NotificationSettings, { NotificationSettingsData } from "./NotificationSettings";
 import { getNotifications, markAsRead, markAllAsRead } from "@/lib/actions/in-app-notifications";
+import type { InAppNotification } from "@/lib/types";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
@@ -18,12 +19,12 @@ interface NotificationFeedProps {
 }
 
 export default function NotificationFeed({ userId, isTeacher, initialSettings }: NotificationFeedProps) {
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<InAppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   useEffect(() => {
     // 1. Initial Fetch
@@ -32,7 +33,7 @@ export default function NotificationFeed({ userId, isTeacher, initialSettings }:
         const result = await getNotifications({});
         if (result.data) {
           setNotifications(result.data);
-          setUnreadCount(result.data.filter((n: any) => !n.is_read).length);
+          setUnreadCount(result.data.filter((n) => !n.is_read).length);
         }
       } catch (err) {
         console.error("Failed to fetch initial notifications", err);
@@ -49,7 +50,7 @@ export default function NotificationFeed({ userId, isTeacher, initialSettings }:
     const channel = supabase
       .channel(`user_notifications_${userId}`)
       .on('broadcast', { event: 'new_notification' }, (payload) => {
-        const newNotif = payload.payload;
+        const newNotif = payload.payload as InAppNotification;
         setNotifications((prev) => [newNotif, ...prev].slice(0, 20));
         setUnreadCount((prev) => prev + 1);
       })
@@ -60,7 +61,7 @@ export default function NotificationFeed({ userId, isTeacher, initialSettings }:
     };
   }, [userId]);
 
-  const handleMarkAsRead = (notification: any) => {
+  const handleMarkAsRead = (notification: InAppNotification) => {
     if (!notification.is_read) {
       // Optimistic update
       setNotifications((prev) =>

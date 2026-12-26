@@ -1,5 +1,6 @@
 import { getAssignments, getTrashedAssignments } from "@/lib/actions/assignments";
-import { getAllStudents } from "@/lib/actions/users";
+import { getAllStudents } from "@/lib/queries/users";
+import type { TeacherAssignmentSummary } from "@/lib/types";
 import DashboardClient from "./DashboardClient";
 
 export default async function TeacherDashboardData() {
@@ -21,7 +22,7 @@ export default async function TeacherDashboardData() {
 
   return (
     <DashboardClient 
-      assignments={assignmentsRes.data || []} 
+      assignments={(assignmentsRes.data as TeacherAssignmentSummary[]) || []} 
       students={studentsRes.data || []} 
       trashedAssignments={trashedRes.data || []} 
     />

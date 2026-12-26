@@ -19,7 +19,9 @@
   - `createSafeAction(schema, roles, handler)`: Reads & verifies `auth_token`, enforces `roles` (empty array `[]` = any authenticated user), validates input with Zod, creates the server-only admin Supabase client (`lib/supabase-admin.ts`), and returns `{ data?, error?, authError? }`.
   - `createPublicAction(schema, handler)`: Validates input with Zod and provides `createAdminClient()` (used for `handleLogin`).
 - **Centralized Server-Only Supabase Client & Authorization**:
-  - `lib/supabase-admin.ts` (`createAdminClient()`, guarded with `import "server-only"`): The single lazy-initialized `SUPABASE_SERVICE_ROLE_KEY` client used across all server actions and API routes after verifying the custom JWT.
+  - `lib/supabase-admin.ts` (`createAdminClient()`, guarded with `import "server-only"`): The single lazy-initialized `SupabaseClient<Database>` (`lib/database.types.ts`) using `SUPABASE_SERVICE_ROLE_KEY`, shared across all `lib/actions/`, `lib/queries/`, `lib/services/`, and API routes.
+  - `lib/queries/` (`analytics.ts`, `users.ts`): `server-only` read loaders called strictly from Server Components.
+  - `lib/actions/`: `"use server"` client-callable Server Actions standardized via `createSafeAction`.
   - `lib/authz.ts` (`requireTeacherAssignmentAccess`, `requireStudentAssignmentAccess`) and `lib/feedback-server.ts` (`requireFeedbackAccess`): Enforce resource ownership (`assignments.created_by === user.id`, with `admin` override) and student assignment membership before reading or mutating data.
   - Browser clients (e.g., `NotificationFeed.tsx` Realtime Broadcast) only use `NEXT_PUBLIC_SUPABASE_ANON_KEY`, which has zero PostgREST table grants once RLS lockdown is applied.
 
@@ -29,9 +31,8 @@ Because Next.js Server Actions have body size limits (`10mb` in `next.config.ts`
 
 ### A. Assignments & Submissions (Public Buckets: `assignments`, `submissions`)
 1. Client stages files in `MultiAttachmentUploader` (supports drag-and-drop reorder, rename, in-browser audio recording, and client-side image-to-PDF merging via `lib/pdf.ts` + `pdf-lib`).
-2. Client calls Server Action `getSignedUploadUrls` (`lib/actions/storage.ts`), which verifies `auth_token`, restricts `bucketName` strictly to `"assignments"` or `"submissions"`, and uses `SUPABASE_SERVICE_ROLE_KEY` to generate signed upload tokens + public URLs.
-3. Client uploads each file via `XMLHttpRequest` `PUT` to `${NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/upload/sign/<bucket>/<path>?token=<token>` to track per-file upload percentage.
-4. Client calls `createAssignment` or `submitSolution` with the resulting attachment metadata.
+2. Client calls `uploadAttachmentsToBucket` (`lib/upload.ts`), which calls `getSignedUploadUrls` (`lib/actions/storage.ts`, wrapped in `createSafeAction`, restricting `bucketName` to `"assignments"` or `"submissions"`) and uploads each file via `uploadFileToSignedUrl` (`XMLHttpRequest` `PUT` with progress tracking).
+3. Client calls `createAssignment` or `submitSolution` with the resulting attachment metadata.
 
 ### B. Teacher Feedback PDFs (Private Bucket: `feedback`)
 See [feedback-pdfs.md](./feedback-pdfs.md) for the full specification. Key security flow:
@@ -50,14 +51,12 @@ See [feedback-pdfs.md](./feedback-pdfs.md) for the full specification. Key secur
 
 ## 5. Notifications, Email & Google OAuth
 
-- **Realtime In-App Notifications**:
-  - Written to `public.in_app_notifications` via service-role client on 3 events: `new_assignment`, `submission_received`, `assignment_graded`.
-  - Immediately broadcast on Supabase Realtime channel `user_notifications_${userId}` with event `new_notification`.
-  - `components/NotificationFeed.tsx` fetches the latest 20 via `getNotifications` and subscribes to the broadcast channel using the anon Supabase client.
-- **Email Delivery (Resend + React Email)**:
-  - Templates live in `emails/`: `NewAssignmentEmail.tsx`, `SubmissionReceivedEmail.tsx`, `AssignmentGradedEmail.tsx`.
-  - Triggered asynchronously (`Promise.resolve().then(...)` in server actions, or awaited in the QStash webhook) when `RESEND_API_KEY` is configured and the recipient has a linked email + enabled preference flag.
-  - Note: in `createAssignment`, `submitSolution`, and `gradeSubmission`, both in-app notifications AND emails currently sit inside `if (resendApiKey)` — see [conventions.md](./conventions.md#known-gotchas--legacy-items).
+- **Unified Notification & Email Service (`lib/services/notifications.ts`)**:
+  - Exports `notifyNewAssignment`, `notifySubmissionReceived`, and `notifyAssignmentGraded`.
+  - Always writes to `public.in_app_notifications` and emits Supabase Realtime Broadcast on `user_notifications_${userId}` (`new_notification`) **regardless of whether `RESEND_API_KEY` is configured**.
+  - Sends React Email templates (`emails/NewAssignmentEmail.tsx`, `SubmissionReceivedEmail.tsx`, `AssignmentGradedEmail.tsx`) via Resend only when `RESEND_API_KEY` is set and the recipient has an opted-in linked email.
+  - Invoked via Next.js 16 `after()` from Server Actions (`createAssignment`, `submitSolution`, `gradeSubmission`) so serverless lambdas complete background delivery reliably, and awaited directly in `POST /api/assignments/publish`.
+  - Base URLs in both services and email templates are normalized via `getAppBaseUrl()` (`lib/app-url.ts`).
 - **Manual Google OAuth Email Linking**:
   - `NotificationSettings.tsx` calls `generateOAuthState()` (signs a JWT carrying the user's `id`, `role`, `state`) and redirects the browser to `accounts.google.com/o/oauth2/v2/auth` with `scope=email profile`.
   - `GET /api/auth/google/callback` verifies `state` (falling back to `auth_token` cookie), exchanges the code for a Google token, fetches `/oauth2/v2/userinfo` for the verified email, upserts `user_notification_settings`, and redirects to `/dashboard?success=email_linked` (students are then bounced to `/student` by `proxy.ts`).

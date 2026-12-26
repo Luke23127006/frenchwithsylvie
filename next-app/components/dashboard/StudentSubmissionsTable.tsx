@@ -39,7 +39,7 @@ export default function StudentSubmissionsTable({ data }: StudentSubmissionsTabl
   const [sortBy, setSortBy] = useState("date_desc"); // Default: submission time descending
 
   const processedData = useMemo(() => {
-    let filtered = data.filter((item) => {
+    const filtered = data.filter((item) => {
       // Apply text search
       if (search && !item.title.toLowerCase().includes(search.toLowerCase())) {
         return false;

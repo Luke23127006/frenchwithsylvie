@@ -1,4 +1,4 @@
-import { getClassOverviewData } from "@/lib/actions/analytics";
+import { getClassOverviewData } from "@/lib/queries/analytics";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getAverageGrade } from "@/lib/analytics";

@@ -15,13 +15,11 @@ export default function OnboardingTutorial() {
   const [step, setStep] = useState<'VIEW' | 'SUBMIT' | 'COMPLETED'>('VIEW');
   const [passwordStatus, setPasswordStatus] = useState<'completed' | 'skipped' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showSpotlight, setShowSpotlight] = useState(false);
+  const [showSpotlight, setShowSpotlight] = useState(true);
 
   useEffect(() => {
     // Reset the password status when entering the onboarding page
     localStorage.removeItem("password_status");
-    setPasswordStatus(null);
-    setShowSpotlight(true);
 
     const checkStatus = () => {
       const status = localStorage.getItem("password_status");
@@ -146,8 +144,8 @@ export default function OnboardingTutorial() {
       {step === 'COMPLETED' && (
         <div className="container mx-auto max-w-2xl py-12 px-4 relative mt-12">
           <div className="text-center py-12 bg-green-50 rounded-lg border border-green-200 shadow-sm">
-            <h2 className="text-3xl font-bold text-green-700 mb-4">You're all set!</h2>
-            <p className="text-gray-600 mb-8 text-lg">You've successfully completed the onboarding tutorial.</p>
+            <h2 className="text-3xl font-bold text-green-700 mb-4">You&apos;re all set!</h2>
+            <p className="text-gray-600 mb-8 text-lg">You&apos;ve successfully completed the onboarding tutorial.</p>
             <Button onClick={handleEnterClassroom} size="lg" className="bg-green-600 hover:bg-green-700 h-12 px-8 text-lg">
               Enter Classroom
             </Button>

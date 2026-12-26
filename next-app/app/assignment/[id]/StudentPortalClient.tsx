@@ -1,55 +1,81 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef } from "react";
-import { Upload, CheckCircle2, GraduationCap, FileText, ArrowLeft, ArrowRight, RefreshCw, Mic, Square, Trash2, GripVertical, FileAudio, File as FileIcon, Plus, Play, Pause, Volume2 } from "lucide-react";
+import { CheckCircle2, GraduationCap, FileText, ArrowLeft, Trash2, FileAudio, Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { getSignedUploadUrls } from "@/lib/actions/storage";
 import { submitSolution, removeSubmission } from "@/lib/actions/submissions";
+import { uploadAttachmentsToBucket } from "@/lib/upload";
+import type {
+  AssignmentAttachment,
+  StudentAssignmentDetail,
+  SubmissionAttachment,
+  SubmissionWithAttachments,
+} from "@/lib/types";
 import toast from "react-hot-toast";
 import DOMPurify from "isomorphic-dompurify";
 import { getRatingInfo } from "@/lib/utils";
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { v4 as uuidv4 } from "uuid";
 import { MultiAttachmentUploader, StagedAttachment } from "@/components/MultiAttachmentUploader";
 import Link from "next/link";
 import FeedbackPdfList from "@/components/FeedbackPdfList";
 
-
+type PreviewAttachment = AssignmentAttachment | SubmissionAttachment;
 
 interface StudentPortalClientProps {
-  assignment: any;
-  existingSubmission: any | null;
+  assignment: StudentAssignmentDetail;
+  existingSubmission: SubmissionWithAttachments | null;
 }
 
 export default function StudentPortalClient({ assignment, existingSubmission }: StudentPortalClientProps) {
-  const [submission, setSubmission] = useState(existingSubmission);
-  
-  const isFullySubmitted = () => {
-    if (!submission) return false;
-    return true; // With multi-attachments, any submission record means they submitted.
-  };
+  const [submission, setSubmission] = useState<SubmissionWithAttachments | null>(existingSubmission);
+
+  const isFullySubmitted = () => Boolean(submission);
 
   const [stagedAttachments, setStagedAttachments] = useState<StagedAttachment[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<{ [key: string]: number }>({});
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [viewMode, setViewMode] = useState<"assignment" | "submission">("assignment");
   const [selectedPreviewAttId, setSelectedPreviewAttId] = useState<string | null>(null);
   const [selectedAssignmentAttId, setSelectedAssignmentAttId] = useState<string | null>(null);
-  
-  const [activeAudioTrack, setActiveAudioTrack] = useState<any>(null);
+  const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<string | null>(null);
+
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  
   const [isRecording, setIsRecording] = useState(false);
   const [isPending, startTransition] = useTransition();
 
+  const submittedAttachments = submission?.submission_attachments || [];
+  const submittedDocs = submittedAttachments.filter((a) => a.file_type === "document");
+  const submittedAudios = [...submittedAttachments]
+    .filter((a) => a.file_type === "audio")
+    .sort((a, b) => a.order_index - b.order_index);
 
+  const assignmentAttachments = [...(assignment.assignment_attachments || [])].sort(
+    (a, b) => a.order_index - b.order_index
+  );
+  const assignmentDocs = assignmentAttachments.filter((a) => a.file_type === "document");
+  const assignmentAudios = assignmentAttachments.filter((a) => a.file_type === "audio");
+
+  const activeAudios: PreviewAttachment[] = viewMode === "assignment" ? assignmentAudios : submittedAudios;
+  const activeAudioTrack: PreviewAttachment | null =
+    activeAudios.find((a) => a.id === selectedAudioTrackId) || activeAudios[0] || null;
+
+  const activeAssignmentDocId =
+    assignmentDocs.find((a) => a.id === selectedAssignmentAttId)?.id || assignmentDocs[0]?.id || null;
+  const activeSubmissionDocId =
+    submittedDocs.find((a) => a.id === selectedPreviewAttId)?.id || submittedDocs[0]?.id || null;
+
+  const previewUrl =
+    viewMode === "assignment"
+      ? assignmentDocs.find((a) => a.id === activeAssignmentDocId)?.file_url
+      : submittedDocs.find((a) => a.id === activeSubmissionDocId)?.file_url;
+
+  const handleViewModeChange = (nextMode: "assignment" | "submission") => {
+    setViewMode(nextMode);
+    setSelectedAudioTrackId(null);
+    setIsPlaying(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +84,7 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
       return;
     }
 
-    const hasImages = stagedAttachments.some(att => att.file?.type.startsWith('image/'));
+    const hasImages = stagedAttachments.some((att) => att.file?.type.startsWith("image/"));
     if (hasImages) {
       toast.error("Please convert your images to a PDF before submitting!");
       return;
@@ -69,60 +95,17 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
 
     startTransition(async () => {
       try {
-        const uploadedAttachments: { fileName: string, fileUrl: string, fileType: string, orderIndex: number }[] = [];
+        const uploadedAttachments = await uploadAttachmentsToBucket({
+          bucketName: "submissions",
+          attachments: stagedAttachments,
+          onProgress: (att, percentage) => {
+            setUploadProgress((prev) => ({ ...prev, [att.id]: percentage }));
+          },
+        });
 
-        // Upload sequentially or map with Promise.all
-        for (let i = 0; i < stagedAttachments.length; i++) {
-          const att = stagedAttachments[i];
-          const fileToUpload = att.file || new File([att.blob!], att.name, { type: att.blob!.type });
-          
-          const fileMetadata = [{ fileName: fileToUpload.name, bucketName: "submissions" }];
-          const signedUrlResult = await getSignedUploadUrls({ files: fileMetadata });
-          
-          if (signedUrlResult.error || !signedUrlResult.data) {
-            throw new Error(`Failed to initialize upload for ${att.name}`);
-          }
-
-          const { path, token, publicUrl } = signedUrlResult.data[0];
-          const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/upload/sign/submissions/${path}?token=${token}`;
-
-          await new Promise<void>((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-            xhr.open("PUT", url, true);
-            xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-            xhr.setRequestHeader("Authorization", `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`);
-            xhr.setRequestHeader("Content-Type", fileToUpload.type || "application/octet-stream");
-
-            xhr.upload.onprogress = (event) => {
-              if (event.lengthComputable) {
-                const percentage = Math.round((event.loaded / event.total) * 100);
-                setUploadProgress(prev => ({ ...prev, [att.id]: percentage }));
-              }
-            };
-
-            xhr.onload = () => {
-              if (xhr.status >= 200 && xhr.status < 300) {
-                setUploadProgress(prev => ({ ...prev, [att.id]: 100 }));
-                resolve();
-              } else {
-                reject(new Error(`Failed to upload ${att.name}`));
-              }
-            };
-            xhr.onerror = () => reject(new Error(`Network error uploading ${att.name}`));
-            xhr.send(fileToUpload);
-          });
-
-          uploadedAttachments.push({
-            fileName: att.name,
-            fileUrl: publicUrl,
-            fileType: att.type,
-            orderIndex: i
-          });
-        }
-
-        const submitResult = await submitSolution({ 
-          assignmentId: assignment.id, 
-          attachments: uploadedAttachments 
+        const submitResult = await submitSolution({
+          assignmentId: assignment.id,
+          attachments: uploadedAttachments,
         });
 
         if (submitResult.error) {
@@ -131,27 +114,29 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
 
         const newSubmission = submitResult.data?.[0];
         if (newSubmission) {
-          // Hydrate the new submission with the newly uploaded attachments 
-          // so the frontend renders them immediately without a refresh.
-          newSubmission.submission_attachments = uploadedAttachments.map((att, i) => ({
-            id: `temp-${Date.now()}-${i}`,
-            file_name: att.fileName,
-            file_url: att.fileUrl,
-            file_type: att.fileType,
-            order_index: att.orderIndex
-          }));
-          setSubmission(newSubmission);
-          setViewMode("submission");
+          const hydratedSubmission: SubmissionWithAttachments = {
+            ...newSubmission,
+            submission_attachments: uploadedAttachments.map((att, i) => ({
+              id: `temp-${Date.now()}-${i}`,
+              file_name: att.fileName,
+              file_url: att.fileUrl,
+              file_type: att.fileType,
+              order_index: att.orderIndex,
+            })),
+          };
+          setSubmission(hydratedSubmission);
+          handleViewModeChange("submission");
         }
 
-        setStagedAttachments([]); // Clear staging area
-        setUploadProgress({}); // Clear progress
+        setStagedAttachments([]);
+        setUploadProgress({});
         setIsUploading(false);
         toast.success("Submission successful!");
-      } catch (error: any) {
-        toast.error(`Error: ${error.message}`);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Submission failed";
+        toast.error(`Error: ${message}`);
         setIsUploading(false);
-        setUploadProgress({}); // Clear progress on error to reset
+        setUploadProgress({});
       }
     });
   };
@@ -169,39 +154,20 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
         }
 
         setSubmission(null);
-        setViewMode("assignment");
+        handleViewModeChange("assignment");
         toast.success("Submission removed successfully.");
-      } catch (error: any) {
-        toast.error(`Error: ${error.message}`);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Removal failed";
+        toast.error(`Error: ${message}`);
       }
     });
   };
 
-  const createMarkup = (html: string) => {
-    return {
-      __html: DOMPurify.sanitize(html)
-    };
-  };
+  const createMarkup = (html: string) => ({
+    __html: DOMPurify.sanitize(html),
+  });
 
-  useEffect(() => {
-    if (viewMode === 'submission' && submission?.submission_attachments) {
-      const firstDoc = submission.submission_attachments.find((a: any) => a.file_type === 'document');
-      setSelectedPreviewAttId(firstDoc ? firstDoc.id : null);
-
-      const audios = submission.submission_attachments.filter((a: any) => a.file_type === 'audio').sort((a: any, b: any) => a.order_index - b.order_index);
-      setActiveAudioTrack(audios.length > 0 ? audios[0] : null);
-    }
-    
-    if (viewMode === 'assignment' && assignment?.assignment_attachments) {
-      const firstDoc = assignment.assignment_attachments.find((a: any) => a.file_type === 'document');
-      setSelectedAssignmentAttId(firstDoc ? firstDoc.id : null);
-
-      const audios = assignment.assignment_attachments.filter((a: any) => a.file_type === 'audio').sort((a: any, b: any) => a.order_index - b.order_index);
-      setActiveAudioTrack(audios.length > 0 ? audios[0] : null);
-    }
-  }, [viewMode, submission, assignment]);
-
-  const togglePlay = (track: any) => {
+  const togglePlay = (track: PreviewAttachment) => {
     if (activeAudioTrack?.id === track.id) {
       if (isPlaying) {
         audioRef.current?.pause();
@@ -209,11 +175,10 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
         audioRef.current?.play();
       }
     } else {
-      setActiveAudioTrack(track);
-      // Let the useEffect handle play when src changes, or call it directly after a timeout
+      setSelectedAudioTrackId(track.id);
       setTimeout(() => {
         if (audioRef.current) {
-          audioRef.current.play().catch(e => console.error("Playback failed:", e));
+          audioRef.current.play().catch((e) => console.error("Playback failed:", e));
         }
       }, 50);
     }
@@ -222,32 +187,18 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    
+
     const handlePlay = () => setIsPlaying(true);
     const handlePause = () => setIsPlaying(false);
-    
-    audio.addEventListener('play', handlePlay);
-    audio.addEventListener('pause', handlePause);
-    
-    return () => {
-      audio.removeEventListener('play', handlePlay);
-      audio.removeEventListener('pause', handlePause);
-    };
-  }, [activeAudioTrack]);
-  
-  // Safe checks for submission arrays
-  const submittedAttachments = submission?.submission_attachments || [];
-  const submittedDocs = submittedAttachments.filter((a: any) => a.file_type === 'document');
-  const submittedAudios = submittedAttachments.filter((a: any) => a.file_type === 'audio');
-  
-  // Safe checks for assignment arrays
-  const assignmentAttachments = assignment?.assignment_attachments?.sort((a: any, b: any) => a.order_index - b.order_index) || [];
-  const assignmentDocs = assignmentAttachments.filter((a: any) => a.file_type === 'document');
-  const assignmentAudios = assignmentAttachments.filter((a: any) => a.file_type === 'audio');
 
-  const previewUrl = viewMode === "assignment" 
-    ? (assignmentDocs.find((a: any) => a.id === selectedAssignmentAttId)?.file_url || assignmentDocs[0]?.file_url)
-    : (submittedDocs.find((a: any) => a.id === selectedPreviewAttId)?.file_url || submittedDocs[0]?.file_url);
+    audio.addEventListener("play", handlePlay);
+    audio.addEventListener("pause", handlePause);
+
+    return () => {
+      audio.removeEventListener("play", handlePlay);
+      audio.removeEventListener("pause", handlePause);
+    };
+  }, [activeAudioTrack?.id]);
 
   return (
     <div className="h-[calc(100vh-65px)] bg-slate-50 flex flex-col md:flex-row">
@@ -265,18 +216,18 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
             </div>
             {isFullySubmitted() && (
               <div className="flex bg-slate-100 p-1.5 rounded-xl w-fit mt-1">
-                <Button 
+                <Button
                   variant={viewMode === "assignment" ? "default" : "ghost"}
                   size="lg"
-                  onClick={() => setViewMode("assignment")}
+                  onClick={() => handleViewModeChange("assignment")}
                   className={`rounded-lg font-semibold text-base px-6 ${viewMode === "assignment" ? "shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   Assignment
                 </Button>
-                <Button 
+                <Button
                   variant={viewMode === "submission" ? "default" : "ghost"}
                   size="lg"
-                  onClick={() => setViewMode("submission")}
+                  onClick={() => handleViewModeChange("submission")}
                   className={`rounded-lg font-semibold text-base px-6 ${viewMode === "submission" ? "shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
                 >
                   My Submission
@@ -294,10 +245,10 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
             </div>
             <div className="flex-1 min-w-0 flex flex-col justify-center">
               <p className="text-sm font-semibold text-slate-800 truncate mb-1 px-1">{activeAudioTrack.file_name}</p>
-              <audio 
+              <audio
                 ref={audioRef}
-                controls 
-                className="w-full h-8 outline-none [&::-webkit-media-controls-panel]:bg-slate-50" 
+                controls
+                className="w-full h-8 outline-none [&::-webkit-media-controls-panel]:bg-slate-50"
                 src={activeAudioTrack.file_url}
               >
                 Your browser does not support the audio element.
@@ -306,33 +257,43 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
           </div>
         )}
 
-        {(viewMode === "assignment" ? assignmentAudios : submittedAudios).length > 0 && (
+        {activeAudios.length > 0 && (
           <div className="mb-4 space-y-3 shrink-0">
             <h3 className="font-semibold text-slate-700">
               {viewMode === "assignment" ? "Listening Audio" : "My Speaking Audios"}
             </h3>
             <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
-              {(viewMode === "assignment" ? assignmentAudios : submittedAudios).map((att: any, index: number) => {
+              {activeAudios.map((att) => {
                 const isCurrent = activeAudioTrack?.id === att.id;
                 return (
-                  <div 
-                    key={att.id} 
+                  <div
+                    key={att.id}
                     onClick={() => togglePlay(att)}
-                    className={`flex-shrink-0 flex items-center gap-3 p-2 pr-4 rounded-md cursor-pointer transition-colors border ${isCurrent ? 'bg-indigo-50 border-indigo-200' : 'bg-slate-50 border-transparent hover:bg-slate-100 hover:border-slate-200'}`}
+                    className={`flex-shrink-0 flex items-center gap-3 p-2 pr-4 rounded-md cursor-pointer transition-colors border ${isCurrent ? "bg-indigo-50 border-indigo-200" : "bg-slate-50 border-transparent hover:bg-slate-100 hover:border-slate-200"}`}
                   >
                     <div className="flex items-center gap-2 overflow-hidden">
-                      <div className={`p-1.5 rounded-full ${isCurrent ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}`}>
+                      <div
+                        className={`p-1.5 rounded-full ${isCurrent ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-600"}`}
+                      >
                         {isCurrent && isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
                       </div>
-                      <span className={`text-sm font-medium whitespace-nowrap ${isCurrent ? 'text-indigo-900' : 'text-slate-700'}`}>
+                      <span
+                        className={`text-sm font-medium whitespace-nowrap ${isCurrent ? "text-indigo-900" : "text-slate-700"}`}
+                      >
                         {att.file_name}
                       </span>
                     </div>
                     {isCurrent && isPlaying && (
                       <div className="flex gap-1 items-end h-4 ml-2">
                         <span className="w-1 bg-indigo-400 animate-pulse h-full rounded-t-sm"></span>
-                        <span className="w-1 bg-indigo-400 animate-pulse h-2/3 rounded-t-sm" style={{ animationDelay: '150ms' }}></span>
-                        <span className="w-1 bg-indigo-400 animate-pulse h-4/5 rounded-t-sm" style={{ animationDelay: '300ms' }}></span>
+                        <span
+                          className="w-1 bg-indigo-400 animate-pulse h-2/3 rounded-t-sm"
+                          style={{ animationDelay: "150ms" }}
+                        ></span>
+                        <span
+                          className="w-1 bg-indigo-400 animate-pulse h-4/5 rounded-t-sm"
+                          style={{ animationDelay: "300ms" }}
+                        ></span>
                       </div>
                     )}
                   </div>
@@ -357,11 +318,11 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
         {/* Thumbnail Selector for Multiple Documents in Assignment Mode */}
         {viewMode === "assignment" && assignmentDocs.length > 1 && (
           <div className="flex gap-2 mb-4 overflow-x-auto pb-2 shrink-0 custom-scrollbar">
-            {assignmentDocs.map((att: any, index: number) => (
-              <button 
+            {assignmentDocs.map((att, index) => (
+              <button
                 key={att.id}
                 onClick={() => setSelectedAssignmentAttId(att.id)}
-                className={`flex-shrink-0 px-4 py-2 rounded-md border text-sm font-medium transition-colors ${selectedAssignmentAttId === att.id ? 'bg-blue-50 border-blue-500 text-blue-700' : 'bg-white hover:bg-slate-50 text-slate-600'}`}
+                className={`flex-shrink-0 px-4 py-2 rounded-md border text-sm font-medium transition-colors ${activeAssignmentDocId === att.id ? "bg-blue-50 border-blue-500 text-blue-700" : "bg-white hover:bg-slate-50 text-slate-600"}`}
               >
                 {att.file_name || `Document ${index + 1}`}
               </button>
@@ -372,11 +333,11 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
         {/* Thumbnail Selector for Multiple Documents in Submission Mode */}
         {viewMode === "submission" && submittedDocs.length > 1 && (
           <div className="flex gap-2 mb-4 overflow-x-auto pb-2 shrink-0 custom-scrollbar">
-            {submittedDocs.map((att: any, index: number) => (
-              <button 
+            {submittedDocs.map((att, index) => (
+              <button
                 key={att.id}
                 onClick={() => setSelectedPreviewAttId(att.id)}
-                className={`flex-shrink-0 px-4 py-2 rounded-md border text-sm font-medium transition-colors ${selectedPreviewAttId === att.id ? 'bg-blue-50 border-blue-500 text-blue-700' : 'bg-white hover:bg-slate-50 text-slate-600'}`}
+                className={`flex-shrink-0 px-4 py-2 rounded-md border text-sm font-medium transition-colors ${activeSubmissionDocId === att.id ? "bg-blue-50 border-blue-500 text-blue-700" : "bg-white hover:bg-slate-50 text-slate-600"}`}
               >
                 {att.file_name || `Document ${index + 1}`}
               </button>
@@ -386,8 +347,8 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
 
         <div className="flex-1 min-h-[40vh] md:min-h-[400px] lg:min-h-[500px] bg-slate-100 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden relative mb-4 shrink-0 group">
           {previewUrl ? (
-            <iframe 
-              src={previewUrl} 
+            <iframe
+              src={previewUrl}
               className="absolute inset-0 w-full h-full"
               title={viewMode === "assignment" ? assignment.title : "Preview"}
             />
@@ -422,14 +383,20 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
                 />
 
                 {/* Submit Button */}
-                <Button 
-                  type="button" 
+                <Button
+                  type="button"
                   onClick={handleSubmit}
-                  className="w-full text-lg h-14 rounded-full mt-4" 
+                  className="w-full text-lg h-14 rounded-full mt-4"
                   disabled={isPending || isUploading || stagedAttachments.length === 0 || isRecording}
                 >
-                  {isUploading ? "Uploading..." : isPending ? "Submitting..." : (
-                    <><CheckCircle2 className="mr-2 h-5 w-5" /> Submit Assignment</>
+                  {isUploading ? (
+                    "Uploading..."
+                  ) : isPending ? (
+                    "Submitting..."
+                  ) : (
+                    <>
+                      <CheckCircle2 className="mr-2 h-5 w-5" /> Submit Assignment
+                    </>
                   )}
                 </Button>
               </CardContent>
@@ -467,7 +434,7 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
                     <div className="flex items-center justify-between">
                       <CardTitle className="flex items-center text-blue-900">
                         <GraduationCap className="w-5 h-5 mr-2 text-blue-600" />
-                        Teacher's Feedback
+                        Teacher&apos;s Feedback
                       </CardTitle>
                       {submission.grade && (
                         <div className="flex flex-col items-end gap-1">
@@ -485,7 +452,7 @@ export default function StudentPortalClient({ assignment, existingSubmission }: 
                   </CardHeader>
                   <CardContent className="pt-6">
                     {submission.feedback ? (
-                      <div 
+                      <div
                         className="prose prose-sm max-w-none text-slate-700 prose-p:leading-relaxed"
                         dangerouslySetInnerHTML={createMarkup(submission.feedback)}
                       />

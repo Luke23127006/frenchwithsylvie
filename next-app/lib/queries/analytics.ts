@@ -1,5 +1,6 @@
-import { createSafeAction } from "../safe-action";
+import "server-only";
 import { z } from "zod";
+import { createSafeAction } from "../safe-action";
 import { getStudentOverview } from "../analytics";
 
 export const getClassOverviewData = createSafeAction(
@@ -24,7 +25,6 @@ export const getStudentDetailedAnalytics = createSafeAction(
   z.object({ studentId: z.string() }),
   ["teacher", "admin"],
   async ({ input, supabase }) => {
-    // Fetch only report fields, with independent queries running concurrently.
     const [profileRes, submissionsRes, assignedRes] = await Promise.all([
       supabase
         .from("users")
@@ -39,10 +39,9 @@ export const getStudentDetailedAnalytics = createSafeAction(
       supabase
         .from("assignment_assignees")
         .select("assignments(id, title, created_at, is_hidden)")
-        .eq("student_id", input.studentId)
+        .eq("student_id", input.studentId),
     ]);
 
-    // A failed query must not turn submitted work into "Missing" rows.
     if (submissionsRes.error) throw new Error(submissionsRes.error.message);
     if (assignedRes.error) throw new Error(assignedRes.error.message);
 
@@ -52,7 +51,7 @@ export const getStudentDetailedAnalytics = createSafeAction(
       submissions: submissionsRes.data,
       submissionsError: submissionsRes.error,
       assigned: assignedRes.data,
-      assignedError: assignedRes.error
+      assignedError: assignedRes.error,
     };
   }
 );

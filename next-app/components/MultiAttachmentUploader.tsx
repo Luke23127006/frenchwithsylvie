@@ -156,16 +156,19 @@ export function MultiAttachmentUploader({ attachments, setAttachments, uploadPro
     }
   };
 
-  const addFiles = (files: File[]) => {
-    const newAtts: StagedAttachment[] = files.map(file => ({
-      id: uuidv4(),
-      type: file.type.startsWith('audio/') ? 'audio' : 'document',
-      file,
-      url: URL.createObjectURL(file),
-      name: file.name
-    }));
-    setAttachments(prev => [...prev, ...newAtts]);
-  };
+  const addFiles = useCallback(
+    (files: File[]) => {
+      const newAtts: StagedAttachment[] = files.map((file) => ({
+        id: uuidv4(),
+        type: file.type.startsWith("audio/") ? "audio" : "document",
+        file,
+        url: URL.createObjectURL(file),
+        name: file.name,
+      }));
+      setAttachments((prev) => [...prev, ...newAtts]);
+    },
+    [setAttachments]
+  );
 
   const removeAttachment = (id: string) => {
     setAttachments(prev => {
@@ -226,7 +229,7 @@ export function MultiAttachmentUploader({ attachments, setAttachments, uploadPro
       timerRef.current = setInterval(() => {
         setRecordingTime((prev) => prev + 1);
       }, 1000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error("Microphone access denied or not available.");
       console.error(err);
     }
@@ -298,13 +301,16 @@ export function MultiAttachmentUploader({ attachments, setAttachments, uploadPro
     e.preventDefault();
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    if (isUploading) return;
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      addFiles(Array.from(e.dataTransfer.files));
-    }
-  }, [isUploading]);
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      if (isUploading) return;
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        addFiles(Array.from(e.dataTransfer.files));
+      }
+    },
+    [isUploading, addFiles]
+  );
 
   return (
     <div className="space-y-4">

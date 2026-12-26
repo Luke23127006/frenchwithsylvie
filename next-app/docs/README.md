@@ -47,8 +47,10 @@ frenchwithsylvie/
     ├── components/                  # Shared UI, dashboard/, student/, and shadcn ui/ primitives
     ├── docs/                        # Project memory & feature docs (this folder)
     ├── emails/                      # React Email templates (NewAssignment, SubmissionReceived, AssignmentGraded)
-    ├── lib/                         # Auth, Supabase client, safe-action wrappers, domain helpers, server actions
-    │   └── actions/                 # Server actions by domain (assignments, submissions, feedback, analytics, etc.)
+    ├── lib/                         # Auth, typed DB schema, safe-action wrappers, domain helpers, services, queries & actions
+    │   ├── actions/                 # Client-callable Server Actions ("use server")
+    │   ├── queries/                 # Server-Component-only read loaders ("server-only")
+    │   └── services/                # Shared server business services (notifications)
     ├── supabase/                    # Local config, 26 SQL migrations, seed.sql, CLI notes
     ├── __tests__/                   # Jest unit & component tests + test assets
     └── e2e/                         # Playwright E2E specs
@@ -77,6 +79,7 @@ frenchwithsylvie/
 npm run dev          # Start Next.js dev server (http://localhost:3000)
 npm run typecheck    # TypeScript check (tsc --noEmit)
 npm run lint         # ESLint
+npm run db:types     # Regenerate lib/database.types.ts from local Supabase
 npm test             # Jest unit & component tests
 npm run test:e2e     # Playwright E2E tests (requires local dev server + local Supabase)
 npx supabase start   # Start local Supabase (API :54321, DB :54322, Studio :54323)

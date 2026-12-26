@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowLeft, CheckCircle2, Clock, FileText, Search, UserMinus, Save, Pencil, X, Trash2, Mic } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, FileText, Search, UserMinus, Pencil, X, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,7 +19,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -27,63 +26,21 @@ import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { updateAssignees, updateAssignmentTitle } from "@/lib/actions/assignments";
 import ReviewEditor from "@/components/dashboard/ReviewEditor";
-
-interface Student {
-  id: string;
-  full_name: string;
-  username: string;
-}
-
-interface SubmissionAttachment {
-  id: string;
-  file_name: string;
-  file_url: string;
-  file_type: 'document' | 'audio';
-  order_index: number;
-}
-
-interface Submission {
-  id: string;
-  student_id: string;
-  assignment_id: string;
-  grade: string | null;
-  feedback: string | null;
-  submitted_at: string;
-  file_url?: string | null; // legacy
-  audio_url?: string | null; // legacy
-  submission_attachments?: SubmissionAttachment[];
-}
-
-interface Assignee extends Student {
-  has_submitted: boolean;
-  submission: Submission | null;
-}
-
-interface AssignmentAttachment {
-  id: string;
-  file_name: string;
-  file_url: string;
-  file_type: 'document' | 'audio';
-  order_index: number;
-}
+import type {
+  AssigneeWithSubmission,
+  StudentSummary,
+  SubmissionWithAttachments,
+  TeacherAssignmentDetail,
+} from "@/lib/types";
 
 interface TeacherReviewClientProps {
-  assignmentData: {
-    id: string;
-    title: string;
-    file_url: string | null;
-    audio_urls?: string[];
-    submission_format: 'DOCUMENT' | 'AUDIO' | 'BOTH';
-    created_at: string;
-    assignees: Assignee[];
-    assignment_attachments?: AssignmentAttachment[];
-  };
-  allStudents: Student[];
+  assignmentData: TeacherAssignmentDetail;
+  allStudents: StudentSummary[];
 }
 
 export default function TeacherReviewClient({ assignmentData, allStudents }: TeacherReviewClientProps) {
   const router = useRouter();
-  const [selectedAssignee, setSelectedAssignee] = useState<Assignee | null>(null);
+  const [selectedAssignee, setSelectedAssignee] = useState<AssigneeWithSubmission | null>(null);
   const [selectedPreviewDocUrl, setSelectedPreviewDocUrl] = useState<string | null>(null);
   
   // Edit Assignees State
@@ -95,7 +52,7 @@ export default function TeacherReviewClient({ assignmentData, allStudents }: Tea
   
   const [reviewDirty, setReviewDirty] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
-  const [updatedReviews, setUpdatedReviews] = useState<Record<string, Submission>>({});
+  const [updatedReviews, setUpdatedReviews] = useState<Record<string, SubmissionWithAttachments>>({});
   const assignees = assignmentData.assignees.map((assignee) => ({
     ...assignee, submission: updatedReviews[assignee.id] || assignee.submission,
   }));
@@ -108,7 +65,7 @@ export default function TeacherReviewClient({ assignmentData, allStudents }: Tea
   const [isPending, startTransition] = useTransition();
 
   // Update grading state when assignee changes
-  const handleSelectAssignee = (assignee: Assignee) => {
+  const handleSelectAssignee = (assignee: AssigneeWithSubmission) => {
     if (selectedAssignee?.id === assignee.id || !canLeaveReview()) return;
     setReviewDirty(false);
     setSelectedAssignee(assignee);
@@ -133,8 +90,9 @@ export default function TeacherReviewClient({ assignmentData, allStudents }: Tea
           toast.success("Assignees updated successfully!");
           setIsEditDialogOpen(false);
         }
-      } catch (e: any) {
-        toast.error("Error: " + e.message);
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : "Unexpected error";
+        toast.error("Error: " + message);
       }
     });
   };
@@ -166,8 +124,9 @@ export default function TeacherReviewClient({ assignmentData, allStudents }: Tea
           setCurrentTitle(titleInput.trim());
           setIsEditingTitle(false);
         }
-      } catch (e: any) {
-        toast.error("Error: " + e.message);
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : "Unexpected error";
+        toast.error("Error: " + message);
       }
     });
   };
@@ -215,9 +174,9 @@ export default function TeacherReviewClient({ assignmentData, allStudents }: Tea
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {(() => {
             const attachments = assignmentData.assignment_attachments || [];
-            const sortedAttachments = [...attachments].sort((a: any, b: any) => a.order_index - b.order_index);
+            const sortedAttachments = [...attachments].sort((a, b) => a.order_index - b.order_index);
             
-            return sortedAttachments.map((att: any, idx: number) => (
+            return sortedAttachments.map((att, idx) => (
               <Button key={att.id || idx} variant="outline" asChild>
                 <a href={att.file_url} target="_blank" rel="noopener noreferrer">
                   {att.file_type === 'document' ? (
@@ -385,7 +344,7 @@ export default function TeacherReviewClient({ assignmentData, allStudents }: Tea
               <Clock className="h-16 w-16 mb-4 opacity-20" />
               <h3 className="text-xl font-medium text-slate-700 mb-1">Waiting for Submission</h3>
               <p className="text-center max-w-sm">
-                {selectedAssignee.full_name} hasn't submitted their work for this assignment yet.
+                {selectedAssignee.full_name} hasn&apos;t submitted their work for this assignment yet.
               </p>
             </Card>
           ) : (
@@ -395,7 +354,7 @@ export default function TeacherReviewClient({ assignmentData, allStudents }: Tea
                 <CardHeader className="pb-3 border-b bg-white">
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-xl">{selectedAssignee.full_name}'s Submission</CardTitle>
+                      <CardTitle className="text-xl">{selectedAssignee.full_name}&apos;s Submission</CardTitle>
                       <CardDescription>
                         Submitted on {new Date(selectedAssignee.submission.submitted_at).toLocaleString()}
                       </CardDescription>

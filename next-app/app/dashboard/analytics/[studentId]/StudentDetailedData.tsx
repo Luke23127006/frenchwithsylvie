@@ -1,5 +1,5 @@
 import GradeTrendChart from "@/components/dashboard/GradeTrendChart";
-import { getStudentDetailedAnalytics } from "@/lib/actions/analytics";
+import { getStudentDetailedAnalytics } from "@/lib/queries/analytics";
 import { notFound, redirect } from "next/navigation";
 import { getSubmissionReview } from "@/lib/submission-review";
 import { getAverageGrade } from "@/lib/analytics";

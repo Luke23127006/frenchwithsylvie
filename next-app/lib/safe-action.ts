@@ -1,18 +1,17 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { verifyToken, TokenPayload } from "./auth";
-import { createAdminClient } from "./supabase-admin";
-import { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient, type AdminSupabaseClient } from "./supabase-admin";
 
 export type ActionContext<T> = {
   input: T;
   user: TokenPayload;
-  supabase: SupabaseClient;
+  supabase: AdminSupabaseClient;
 };
 
 export type PublicActionContext<T> = {
   input: T;
-  supabase: SupabaseClient;
+  supabase: AdminSupabaseClient;
 };
 
 export function createSafeAction<S extends z.ZodTypeAny, R>(

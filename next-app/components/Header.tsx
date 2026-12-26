@@ -19,7 +19,8 @@ export default async function Header() {
   const payload = await verifyToken(token);
   if (!payload) return null;
 
-  const settings = await getNotificationSettings();
+  const settingsRes = await getNotificationSettings({});
+  const settings = settingsRes.data ?? null;
 
   return (
     <header className="bg-white border-b sticky top-0 z-50 shadow-sm">

@@ -1,9 +1,9 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TokenPayload } from "./auth";
+import type { AdminSupabaseClient } from "./supabase-admin";
 
 export async function requireTeacherAssignmentAccess(
-  supabase: SupabaseClient,
+  supabase: AdminSupabaseClient,
   user: TokenPayload,
   assignmentId: string
 ) {
@@ -29,7 +29,7 @@ export async function requireTeacherAssignmentAccess(
 }
 
 export async function requireStudentAssignmentAccess(
-  supabase: SupabaseClient,
+  supabase: AdminSupabaseClient,
   user: TokenPayload,
   assignmentId: string
 ) {

@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { Resend } from "resend";
-import { NewAssignmentEmail } from "@/emails/NewAssignmentEmail";
-import * as React from "react";
+import { notifyNewAssignment } from "@/lib/services/notifications";
 
-// The verifySignatureAppRouter middleware automatically handles validating 
-// the Upstash QStash request signatures using your env keys.
 async function handler(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = (await req.json()) as { assignmentId?: string };
     const { assignmentId } = body;
 
     if (!assignmentId) {
@@ -26,35 +22,31 @@ async function handler(req: NextRequest) {
       .single();
 
     if (fetchError || !existingAssignment) {
-      // Hard-deleted or doesn't exist
-      console.log(`Skipping webhook for ${assignmentId}: Assignment not found.`);
       return NextResponse.json({ success: true, message: "Assignment not found, skipping." });
     }
 
     if (existingAssignment.deleted_at !== null) {
-      // Soft-deleted
-      console.log(`Skipping webhook for ${assignmentId}: Assignment is in trash.`);
       return NextResponse.json({ success: true, message: "Assignment deleted, skipping." });
     }
 
     if (existingAssignment.is_hidden === false) {
-      // Already published manually
-      console.log(`Skipping webhook for ${assignmentId}: Assignment already published.`);
       return NextResponse.json({ success: true, message: "Assignment already visible, skipping." });
     }
 
     // 1. Unhide the assignment and clear publish_at
     const { data: assignmentData, error: assignmentError } = await adminSupabase
       .from("assignments")
-      .update({ 
-        is_hidden: false, 
-        publish_at: null 
+      .update({
+        is_hidden: false,
+        publish_at: null,
       })
       .eq("id", assignmentId)
-      .select(`
+      .select(
+        `
         *,
         users!assignments_created_by_fkey (full_name)
-      `)
+      `
+      )
       .single();
 
     if (assignmentError || !assignmentData) {
@@ -62,7 +54,7 @@ async function handler(req: NextRequest) {
       return NextResponse.json({ error: "Failed to update assignment" }, { status: 500 });
     }
 
-    // 2. Fetch assignees to send notifications
+    // 2. Fetch assignees and dispatch notifications
     const { data: assigneesData, error: assigneesError } = await adminSupabase
       .from("assignment_assignees")
       .select("student_id")
@@ -73,94 +65,32 @@ async function handler(req: NextRequest) {
       return NextResponse.json({ error: "Failed to fetch assignees" }, { status: 500 });
     }
 
-    const assigneeIds = assigneesData.map(a => a.student_id);
-
+    const assigneeIds = assigneesData.map((a) => a.student_id);
     if (assigneeIds.length > 0) {
-      const { data: studentsData, error: queryError } = await adminSupabase
-        .from("users")
-        .select(`
-          id,
-          full_name,
-          user_notification_settings(email, notify_new_assignment)
-        `)
-        .in("id", assigneeIds);
+      const rawTeacher = Array.isArray(assignmentData.users)
+        ? assignmentData.users[0]
+        : assignmentData.users;
+      const teacherName = rawTeacher?.full_name || "Your Teacher";
 
-      if (studentsData && studentsData.length > 0) {
-        const teacherName = assignmentData.users?.full_name || 'Your Teacher';
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://frenchwithsylvie.online';
-        const baseUrl = appUrl.startsWith('http') ? appUrl : `https://${appUrl}`;
-        const assignmentLink = `${baseUrl}/assignment/${assignmentId}`;
-
-        const resendApiKey = process.env.RESEND_API_KEY;
-        const resend = resendApiKey ? new Resend(resendApiKey) : null;
-
-        for (const student of studentsData) {
-          // 1. Insert In-App Notification
-          const notificationPayload = {
-            user_id: student.id,
-            type: 'new_assignment',
-            title: 'New Assignment',
-            message: `You have a new assignment: ${assignmentData.title}`,
-            action_url: `/assignment/${assignmentId}`
-          };
-
-          const { data: insertedNotification, error: insertError } = await adminSupabase
-            .from('in_app_notifications')
-            .insert(notificationPayload)
-            .select()
-            .single();
-
-          if (!insertError && insertedNotification) {
-            // 2. Emit Broadcast Event
-            await adminSupabase.channel(`user_notifications_${student.id}`).send({
-              type: 'broadcast',
-              event: 'new_notification',
-              payload: insertedNotification
-            });
-          } else {
-            console.error("Failed to insert in-app notification:", insertError);
-          }
-
-          // 3. Send Email Notification (if opted in)
-          if (resend) {
-            const settings = Array.isArray(student.user_notification_settings) 
-              ? student.user_notification_settings[0] 
-              : student.user_notification_settings;
-            
-            if (settings?.email && settings?.notify_new_assignment) {
-              const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
-
-              try {
-                await resend.emails.send({
-                  from: fromEmail,
-                  to: settings.email,
-                  subject: `New Assignment: ${assignmentData.title}`,
-                  react: React.createElement(NewAssignmentEmail, {
-                    studentName: student.full_name,
-                    assignmentTitle: assignmentData.title,
-                    teacherName: teacherName,
-                    assignmentLink: assignmentLink,
-                  }),
-                });
-              } catch (emailError) {
-                console.error("Failed to send email to", settings.email, emailError);
-              }
-            }
-          }
-        }
-      }
+      await notifyNewAssignment(
+        {
+          assignmentId,
+          assignmentTitle: assignmentData.title,
+          teacherName,
+          assigneeIds,
+        },
+        adminSupabase
+      );
     }
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Webhook processing error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Webhook processing error";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
-// Wrap the POST handler with Upstash signature verification.
-// We provide fallback dummy keys to prevent Next.js from crashing during the static build phase on Vercel.
-// At runtime, Vercel will inject the real environment variables and use the valid keys.
 export const POST = verifySignatureAppRouter(handler, {
   currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY || "dummy_key_for_build",
   nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY || "dummy_key_for_build",

@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { gradeSubmission, removeSubmissionReview } from "@/lib/actions/submissions";
 import { listFeedbackAttachments, prepareFeedbackUpload } from "@/lib/actions/feedback";
 import { feedbackUploadSchema, MAX_FEEDBACK_FILES, reviewGradeSchema, type FeedbackAttachment } from "@/lib/feedback";
+import { uploadFileToSignedUrl } from "@/lib/upload";
 import { FeedbackPdfActions } from "@/components/FeedbackPdfList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,17 +93,13 @@ export default function ReviewEditor({ submission, onSaved, onDirtyChange, onBus
         if (result.error || !result.data) throw new Error(result.error || "Unable to start upload.");
         const { id, signedUrl } = result.data;
         updateDraft(draft.key, { progress: 0 });
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open("PUT", signedUrl);
-          xhr.setRequestHeader("Content-Type", "application/pdf");
-          xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-          xhr.timeout = 120000;
-          xhr.upload.onprogress = (event) => { if (event.lengthComputable) updateDraft(draft.key, { progress: Math.round(event.loaded / event.total * 100) }); };
-          xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed for ${draft.file.name}. Retry saving.`));
-          xhr.onerror = () => reject(new Error(`Network error uploading ${draft.file.name}. Retry saving.`));
-          xhr.ontimeout = () => reject(new Error(`Upload timed out for ${draft.file.name}. Retry saving.`));
-          xhr.send(draft.file);
+        await uploadFileToSignedUrl({
+          url: signedUrl,
+          file: draft.file,
+          fileName: draft.file.name,
+          contentType: "application/pdf",
+          timeoutMs: 120000,
+          onProgress: (progress) => updateDraft(draft.key, { progress }),
         });
         ids.push(id);
         updateDraft(draft.key, { uploadedId: id, progress: 100 });

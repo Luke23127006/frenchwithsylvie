@@ -37,7 +37,7 @@ export default async function StudentSubmissionData({ id }: { id: string }) {
     notFound();
   }
 
-  const existingSubmission = submissionResult?.data;
+  const existingSubmission = submissionResult?.data ?? null;
 
   return <StudentPortalClient assignment={assignment} existingSubmission={existingSubmission} />;
 }
