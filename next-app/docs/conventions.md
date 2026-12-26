@@ -56,7 +56,7 @@ npm run test:email <email>       # Send sample Resend emails (scripts/test-email
 - **Next.js 16 Rules**: Heed `next-app/AGENTS.md` — Next.js 16 uses `proxy.ts` (not `middleware.ts`), async `cookies()` / `params`, and `after()` from `next/server`. Consult `node_modules/next/dist/docs/` if unsure about Next.js 16 APIs.
 - **Server Actions**: Always wrap authenticated mutations/queries in `createSafeAction` (`lib/safe-action.ts`) with Zod schemas and explicit role arrays. Always call `revalidatePath(...)` for affected teacher, student, and analytics routes.
 - **Service-Role Safety**: Always obtain the Supabase client via `createAdminClient()` (`lib/supabase-admin.ts`, injected into `createSafeAction`) and verify resource ownership with `lib/authz.ts` or `requireFeedbackAccess` before reading or mutating.
-- **HTML Safety**: Rich-text feedback from TipTap is stored as HTML and must be sanitized with `isomorphic-dompurify` before rendering via `dangerouslySetInnerHTML` (both in UI and email templates).
+- **HTML Safety**: Rich-text feedback from TipTap is stored as HTML and must be sanitized with `sanitizeFeedbackHtml` (`lib/sanitize-html.ts`, zero-dependency server-safe allowlist sanitizer — do NOT import `isomorphic-dompurify`/`jsdom` in Server Components or Server Actions as `jsdom` crashes Vercel Serverless functions).
 - **Adding UI Components**: Use shadcn/ui (`npx shadcn@latest add <component>`); design tokens are OKLCH CSS variables in `app/globals.css`.
 
 ## 5. Known Gotchas & Legacy Items

@@ -12,7 +12,7 @@ import {
   Tailwind,
 } from '@react-email/components';
 import * as React from 'react';
-import DOMPurify from 'isomorphic-dompurify';
+import { sanitizeFeedbackHtml } from '@/lib/sanitize-html';
 import { getAppBaseUrl } from '@/lib/app-url';
 
 interface AssignmentGradedEmailProps {
@@ -82,7 +82,7 @@ export const AssignmentGradedEmail = ({
                   {feedback && (
                     <div 
                       className="text-slate-800 text-[16px] italic m-0 leading-[24px]"
-                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(feedback) }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeFeedbackHtml(feedback) }}
                     />
                   )}
                 </Section>

@@ -8,10 +8,6 @@ import {
 import type { AdminSupabaseClient } from "../lib/supabase-admin";
 
 jest.mock("server-only", () => ({}), { virtual: true });
-jest.mock("isomorphic-dompurify", () => ({
-  __esModule: true,
-  default: { sanitize: (html: string) => html },
-}));
 
 const mockEmailSend = jest.fn().mockResolvedValue({ data: { id: "email-1" }, error: null });
 jest.mock("resend", () => ({

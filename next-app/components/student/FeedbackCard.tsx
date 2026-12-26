@@ -1,10 +1,10 @@
 "use client";
 
-import DOMPurify from "isomorphic-dompurify";
 import { GraduationCap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import FeedbackPdfList from "@/components/FeedbackPdfList";
+import { sanitizeFeedbackHtml } from "@/lib/sanitize-html";
 import { getRatingInfo } from "@/lib/utils";
 
 interface FeedbackCardProps {
@@ -40,7 +40,7 @@ export function FeedbackCard({ submissionId, grade, feedback }: FeedbackCardProp
         {feedback ? (
           <div
             className="prose prose-sm max-w-none text-slate-700 prose-p:leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(feedback) }}
+            dangerouslySetInnerHTML={{ __html: sanitizeFeedbackHtml(feedback) }}
           />
         ) : (
           <p className="text-muted-foreground italic">No written feedback provided.</p>
