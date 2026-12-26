@@ -48,8 +48,12 @@ npm run test:email <email>       # Send sample Resend emails (scripts/test-email
   - Unit & component tests in `__tests__/`: `analytics.test.ts`, `auth.test.ts`, `authz.test.ts`, `feedback.test.ts`, `feedback-actions.test.ts`, `notifications-service.test.ts`, `submission-review.test.ts`, `proxy.test.ts`, `layout.test.tsx`, `theme-provider.test.tsx`, `ui-components.test.tsx`, `OnboardingTutorial.test.tsx`, `OnboardingSpotlight.test.tsx`.
   - Fixtures in `__tests__/assets/{audio,pdf}/`.
 - **Playwright E2E (`npm run test:e2e`, `npm run test:e2e:ui`)**: Configured in `playwright.config.ts` (Chromium, `baseURL: http://localhost:3000`).
-  - Specs in `e2e/`: `auth.spec.ts`, `teacher.spec.ts`, `student.spec.ts`, `submission_flow.spec.ts`, `feedback.spec.ts`, `actions.spec.ts`, `google_link.spec.ts`, `theme.spec.ts`.
+  - Curated CI specs (`.github/workflows/e2e.yml`): `auth.spec.ts`, `actions.spec.ts`, `theme.spec.ts`, `feedback.spec.ts`.
+  - Legacy specs needing selector updates for `MultiAttachmentUploader`: `teacher.spec.ts`, `student.spec.ts`, `submission_flow.spec.ts`, `google_link.spec.ts`.
   - Requires local dev server + local Supabase running. Most E2E tests intentionally leave test data in local DB (use `npx supabase db reset` to clean); `e2e/feedback.spec.ts` creates and cleans up its own disposable fixtures.
+- **GitHub Actions CI/CD (`.github/workflows/`)**:
+  - `ci.yml`: Runs on PRs and pushes to `main` (Node 22) — `typecheck`, `lint`, `jest`, `next build`, and `npm run test:smoke` (`scripts/smoke-check.ts`: blocks `jsdom`/`isomorphic-dompurify` in `.nft.json` server traces + boots built app and checks routes return non-500).
+  - `e2e.yml`: Boots local Supabase in Docker (validating all migrations + `seed.sql`), verifies `anon` REST queries to core tables return `401/403` (RLS check), builds the app, and runs the curated Playwright E2E suite.
 
 ## 4. Coding Conventions
 

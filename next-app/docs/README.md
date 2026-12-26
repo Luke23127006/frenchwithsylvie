@@ -81,6 +81,7 @@ npm run typecheck    # TypeScript check (tsc --noEmit)
 npm run lint         # ESLint
 npm run db:types     # Regenerate lib/database.types.ts from local Supabase
 npm test             # Jest unit & component tests
+npm run test:smoke   # Verify server bundle (no jsdom) + live HTTP smoke checks on built app
 npm run test:e2e     # Playwright E2E tests (requires local dev server + local Supabase)
 npx supabase start   # Start local Supabase (API :54321, DB :54322, Studio :54323)
 npx supabase db reset # Reset local DB, apply all migrations + seed.sql

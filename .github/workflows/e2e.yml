@@ -1,0 +1,116 @@
+name: E2E & Database Migrations
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  supabase-e2e:
+    name: Supabase Migrations, RLS & Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: next-app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: next-app/package-lock.json
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local Supabase (applies all migrations & seed.sql)
+        run: supabase start
+
+      - name: Configure .env.local from local Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          cat <<EOF > .env.local
+          NEXT_PUBLIC_SUPABASE_URL=${API_URL}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY=${ANON_KEY}
+          SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}
+          JWT_SECRET=ci-e2e-jwt-secret-32-characters-min
+          CRON_SECRET=ci-e2e-cron-secret
+          NEXT_PUBLIC_APP_URL=http://localhost:3000
+          EOF
+
+      - name: Verify RLS blocks direct anon REST access to core tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          source .env.local
+          for table in users assignments assignment_assignees submissions; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" \
+              -H "apikey: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
+              -H "Authorization: Bearer ${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
+              "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${table}?select=*")
+            echo "anon GET /rest/v1/${table} -> HTTP ${status}"
+            if [ "${status}" != "401" ] && [ "${status}" != "403" ]; then
+              echo "::error::Expected 401/403 for anon access to public.${table}, got HTTP ${status}"
+              exit 1
+            fi
+          done
+
+      - name: Build Next.js production app
+        run: npm run build
+
+      - name: Start Next.js server & run Playwright E2E suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run start -- -p 3000 > /tmp/next-e2e.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill ${SERVER_PID} 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/login > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          # Curated up-to-date E2E specs (auth, teacher dashboard, theme, private PDF feedback + analytics)
+          npx playwright test \
+            e2e/auth.spec.ts \
+            e2e/actions.spec.ts \
+            e2e/theme.spec.ts \
+            e2e/feedback.spec.ts
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            next-app/playwright-report
+            next-app/test-results
+          retention-days: 7
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
