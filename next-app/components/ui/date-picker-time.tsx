@@ -1,18 +1,18 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { format } from "date-fns"
-import { ChevronDownIcon } from "lucide-react"
+import * as React from "react";
+import { format } from "date-fns";
+import { ChevronDownIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@/components/ui/popover";
 
 export interface DatePickerTimeProps {
   value?: string;
@@ -20,29 +20,41 @@ export interface DatePickerTimeProps {
   disabled?: boolean;
 }
 
+function parseLocalDate(datePart: string | undefined): Date | undefined {
+  if (!datePart) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(year, month - 1, day);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+function formatDatePart(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function DatePickerTime({ value, onChange, disabled }: DatePickerTimeProps) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(false);
 
-  // Parse initial value
-  const initialDate = value ? new Date(value) : undefined;
-  // Handle case where value might be YYYY-MM-DDTHH:mm or just YYYY-MM-DD
-  const initialTimeStr = value && value.includes('T') ? value.split('T')[1].slice(0, 5) : "10:30";
+  const [datePart, rawTimePart] = value ? value.split("T") : [undefined, undefined];
+  const selectedDate = parseLocalDate(datePart);
+  const timeStr = rawTimePart ? rawTimePart.slice(0, 5) : "10:30";
 
-  const [date, setDate] = React.useState<Date | undefined>(initialDate)
-  const [time, setTime] = React.useState(initialTimeStr)
+  const handleDateSelect = (newDate: Date | undefined) => {
+    if (!newDate) return;
+    setOpen(false);
+    onChange?.(`${formatDatePart(newDate)}T${timeStr || "00:00"}`);
+  };
 
-  React.useEffect(() => {
-    if (date && onChange) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      const dateStr = `${y}-${m}-${d}`;
-      
-      // Ensure time string has at least HH:mm format
-      const finalTime = time || "00:00";
-      onChange(`${dateStr}T${finalTime}`);
-    }
-  }, [date, time, onChange])
+  const handleTimeChange = (nextTime: string) => {
+    const baseDate = selectedDate ?? new Date();
+    onChange?.(`${formatDatePart(baseDate)}T${nextTime || "00:00"}`);
+  };
 
   return (
     <div className="flex flex-row gap-4">
@@ -51,26 +63,22 @@ export function DatePickerTime({ value, onChange, disabled }: DatePickerTimeProp
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
+              type="button"
               variant="outline"
               id="date-picker-optional"
               className="w-48 justify-between font-normal"
               disabled={disabled}
             >
-              {date ? format(date, "PPP") : "Select date"}
+              {selectedDate ? format(selectedDate, "PPP") : "Select date"}
               <ChevronDownIcon className="h-4 w-4 opacity-50" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto overflow-hidden p-0" align="start">
             <Calendar
               mode="single"
-              selected={date}
-              defaultMonth={date}
-              onSelect={(newDate) => {
-                if (newDate) {
-                  setDate(newDate)
-                  setOpen(false)
-                }
-              }}
+              selected={selectedDate}
+              defaultMonth={selectedDate}
+              onSelect={handleDateSelect}
             />
           </PopoverContent>
         </Popover>
@@ -80,12 +88,12 @@ export function DatePickerTime({ value, onChange, disabled }: DatePickerTimeProp
         <Input
           type="time"
           id="time-picker-optional"
-          value={time}
-          onChange={(e) => setTime(e.target.value)}
+          value={timeStr}
+          onChange={(e) => handleTimeChange(e.target.value)}
           disabled={disabled}
           className="appearance-none bg-background [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
         />
       </div>
     </div>
-  )
+  );
 }

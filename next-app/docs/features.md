@@ -19,23 +19,24 @@
 ## 2. Teacher Features
 
 ### A. Teacher Dashboard (`app/dashboard/page.tsx`, `TeacherDashboardData.tsx`, `DashboardClient.tsx`)
-- **Create Assignment**:
+Composed from modular feature components in `components/dashboard/`:
+- **Create Assignment (`CreateAssignmentForm.tsx` + shared `AssigneePicker.tsx`)**:
   - Title + multi-attachment staging via `MultiAttachmentUploader` (`allowRecord={false}`): upload PDFs/documents/audio, drag-and-drop reorder, rename, or select images and combine/convert them into a single A4 PDF (`lib/pdf.ts`) with a visual page-sorting modal.
-  - Student assignee picker with search and Select All / Deselect All.
-  - Optional **Schedule Assignment** toggle + `DatePickerTime` -> stores `is_hidden: true, publish_at` and schedules Upstash QStash job.
+  - Student assignee picker (`AssigneePicker.tsx`) with search and Select All / Deselect All.
+  - Optional **Schedule Assignment** toggle + controlled `DatePickerTime` -> stores `is_hidden: true, publish_at` and schedules Upstash QStash job.
   - Note: new assignments currently default `submissionFormat` to `"BOTH"`.
   - Warns via `beforeunload` if uploads are in progress.
-- **Assignment List & Lifecycle (`lib/actions/assignments.ts`)**:
+- **Assignment List & Lifecycle (`AssignmentsTable.tsx`, `lib/actions/assignments.ts`)**:
   - **Active** vs **Trash** tabs.
   - Search by title, filter by derived state (`Scheduled`, `Needs Grading`, `Waiting`, `Completed`), sort by date or title.
   - Actions per assignment: View (`/dashboard/assignment/[id]`), Copy Student Link (`/assignment/[id]`), Hide/Unhide (`toggleHideAssignment`), Move to Trash (`moveToTrash`, soft-deletes via `deleted_at`), Restore (`restoreAssignment`), Permanent Delete (`permanentlyDeleteAssignment`, cascades submissions & queues feedback PDF cleanup).
 
 ### B. Assignment Review & Grading (`app/dashboard/assignment/[id]/page.tsx`, `TeacherReviewData.tsx`, `TeacherReviewClient.tsx`)
-- **Inline Assignment Editing**:
+- **Inline Assignment Editing (`components/dashboard/AssignmentReviewHeader.tsx`)**:
   - Inline title rename (`updateAssignmentTitle`).
-  - Edit Assignees modal (`updateAssignees`) to add/remove assigned students.
+  - Edit Assignees modal reusing `AssigneePicker.tsx` (`updateAssignees`) to add/remove assigned students.
   - Quick links to assignment attachments (documents & audio) + legacy `file_url`/`audio_urls` fallbacks.
-- **Submission Review**:
+- **Submission Review (`components/dashboard/SubmissionViewer.tsx`)**:
   - Left sticky sidebar listing all assigned students with status badges (`Pending`, `Needs Grading`, or `<grade>/100`).
   - Right panel displays student's audio playlist (`<audio controls>`), document list, and embedded PDF `<iframe>` preview.
   - Unsaved-change guard (`canLeaveReview` + `beforeunload`) prevents accidentally losing review edits when switching students or navigating back.
@@ -64,11 +65,11 @@
 
 ### B. Student Assignment & Submission Portal (`app/assignment/[id]/page.tsx`, `StudentSubmissionData.tsx`, `StudentPortalClient.tsx`)
 - **Split-screen layout**:
-  - **Left (60%) — Material & Preview Viewer**: Switch between `Assignment` and `My Submission` once submitted; master audio player + horizontal playlist for listening/speaking clips; multi-document tab selector, "View Full" external link, and embedded `<iframe>` preview.
+  - **Left (60%) — Material & Preview Viewer (`components/student/MaterialViewer.tsx`)**: Switch between `Assignment` and `My Submission` once submitted; master audio player + horizontal playlist for listening/speaking clips; multi-document tab selector, "View Full" external link, and embedded `<iframe>` preview.
   - **Right (40%) — Submission & Feedback Panel**:
     - Before submitting: `MultiAttachmentUploader` (`allowRecord={true}`) supporting file upload, in-browser microphone recording (`MediaRecorder` with Safari/iOS `audio/webm` -> `audio/mp4` -> `audio/mpeg` fallback), image-to-PDF conversion, drag-and-drop ordering, inline renaming, and per-file XHR upload progress.
-    - After submitting: Confirmation card with attachment count and `Remove Submission` (`removeSubmission` deletes the submission row).
-    - **Teacher's Feedback Card**: Shown when `submission.grade` or `submission.feedback` is present; displays score + rating badge, sanitized HTML feedback (`isomorphic-dompurify`), and `FeedbackPdfList` for previewing/downloading private feedback PDFs.
+    - After submitting: Confirmation card with attachment count and `Remove Submission` (hidden once graded; `removeSubmission` also rejects removing graded work server-side).
+    - **Teacher's Feedback Card (`components/student/FeedbackCard.tsx`)**: Shown when `submission.grade` or `submission.feedback` is present; displays score + rating badge, sanitized HTML feedback (`isomorphic-dompurify`), and `FeedbackPdfList` for previewing/downloading private feedback PDFs.
 
 ## 4. Notifications & Settings
 

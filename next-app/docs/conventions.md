@@ -45,7 +45,7 @@ npm run test:email <email>       # Send sample Resend emails (scripts/test-email
 ## 3. Testing Setup
 
 - **Jest (`npm test`)**: Configured in `jest.config.ts` (`ts-jest`, `jest-environment-jsdom`, `dotenv/config`, `@/*` alias, ignores `e2e/`).
-  - Unit & component tests in `__tests__/`: `analytics.test.ts`, `auth.test.ts`, `authz.test.ts`, `feedback.test.ts`, `feedback-actions.test.ts`, `notifications-service.test.ts`, `submission-review.test.ts`, `proxy.test.ts`, `layout.test.tsx`, `theme-provider.test.tsx`, `OnboardingTutorial.test.tsx`, `OnboardingSpotlight.test.tsx`.
+  - Unit & component tests in `__tests__/`: `analytics.test.ts`, `auth.test.ts`, `authz.test.ts`, `feedback.test.ts`, `feedback-actions.test.ts`, `notifications-service.test.ts`, `submission-review.test.ts`, `proxy.test.ts`, `layout.test.tsx`, `theme-provider.test.tsx`, `ui-components.test.tsx`, `OnboardingTutorial.test.tsx`, `OnboardingSpotlight.test.tsx`.
   - Fixtures in `__tests__/assets/{audio,pdf}/`.
 - **Playwright E2E (`npm run test:e2e`, `npm run test:e2e:ui`)**: Configured in `playwright.config.ts` (Chromium, `baseURL: http://localhost:3000`).
   - Specs in `e2e/`: `auth.spec.ts`, `teacher.spec.ts`, `student.spec.ts`, `submission_flow.spec.ts`, `feedback.spec.ts`, `actions.spec.ts`, `google_link.spec.ts`, `theme.spec.ts`.
@@ -63,16 +63,12 @@ npm run test:email <email>       # Send sample Resend emails (scripts/test-email
 
 Keep these in mind when modifying existing code:
 
-1. **Legacy Two-Phase Columns**:
+1. **Legacy Two-Phase Columns (DB schema intentionally kept until prod backfill verified)**:
    - `submissions.file_url` and `submissions.audio_url` are kept populated because of `CHECK (file_url IS NOT NULL OR audio_url IS NOT NULL)` (`submissions_has_file_or_audio`), even though `submission_attachments` is the current multi-file table.
-   - `assignments.file_url` and `assignments.audio_urls` remain as fallbacks in `TeacherReviewClient.tsx`, while `assignment_attachments` is the current multi-file table.
+   - `assignments.file_url` and `assignments.audio_urls` remain as fallbacks in `AssignmentReviewHeader.tsx` / `TeacherReviewClient.tsx`, while `assignment_attachments` is the current multi-file table.
    - `submissions.numeric_grade` can be stale for older rows; analytics intentionally parses `submissions.grade` via `lib/submission-review.ts`. `public.student_analytics_view` is unused.
-2. **Unused / Legacy Files**:
-   - `lib/mockApi.ts` is an unused onboarding stub.
-   - `lib/supabase.ts` is an unused anon server-client wrapper left from pre-Phase-1.
-   - `app/global.old.css`, `debug.log`, `teacher-error.png`, and `supabase/snippets/` exist in git as leftover artifacts (scheduled for Phase 3 cleanup).
-3. **Temporarily Disabled / Coming Soon UI**:
-   - `<PrintButton />` in `app/dashboard/analytics/[studentId]/page.tsx` is commented out.
+2. **Temporarily Disabled / Coming Soon UI**:
+   - `<PrintButton />` (`components/dashboard/PrintButton.tsx`) in `app/dashboard/analytics/[studentId]/page.tsx` is commented out.
    - `Deadline Reminders` (`notify_deadline_reminder`) in `NotificationSettings.tsx` is disabled ("Coming soon").
    - Student creation / user management has no self-signup or admin UI; accounts are managed directly in `public.users`.
-4. **Student Feedback Card Visibility**: `StudentPortalClient.tsx` renders the Teacher's Feedback card only when `submission.grade || submission.feedback` is truthy (which holds for all new reviews since a numeric grade is now required by `save_submission_review`).
+3. **Student Feedback Card Visibility**: `FeedbackCard.tsx` renders the Teacher's Feedback card only when `submission.grade || submission.feedback` is truthy (which holds for all new reviews since a numeric grade is now required by `save_submission_review`).

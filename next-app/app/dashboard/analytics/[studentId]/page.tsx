@@ -2,10 +2,8 @@ import { Suspense } from "react";
 import StudentDetailedData from "./StudentDetailedData";
 import StudentAnalyticsSkeleton from "@/components/dashboard/StudentAnalyticsSkeleton";
 import Link from "next/link";
-import { ChevronLeft, Printer } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-import PrintButton from "@/components/dashboard/PrintButton";
 
 export const dynamic = "force-dynamic";
 

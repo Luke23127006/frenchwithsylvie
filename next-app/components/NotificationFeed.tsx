@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import NotificationSettings, { NotificationSettingsData } from "./NotificationSettings";
 import { getNotifications, markAsRead, markAllAsRead } from "@/lib/actions/in-app-notifications";
 import type { InAppNotification } from "@/lib/types";
-import { createClient } from "@supabase/supabase-js";
+import { getBrowserSupabaseClient } from "@/lib/supabase-browser";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 
@@ -42,10 +42,7 @@ export default function NotificationFeed({ userId, isTeacher, initialSettings }:
     fetchInitial();
 
     // 2. Realtime Subscription via Broadcast
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const supabase = getBrowserSupabaseClient();
 
     const channel = supabase
       .channel(`user_notifications_${userId}`)

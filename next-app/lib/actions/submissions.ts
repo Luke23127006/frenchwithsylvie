@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createSafeAction } from "../safe-action";
 import { saveReviewSchema } from "../feedback";
 import { cleanupFeedbackFiles, saveFeedbackReview } from "../feedback-server";
-import { requireStudentAssignmentAccess, requireTeacherAssignmentAccess } from "../authz";
+import { requireStudentAssignmentAccess } from "../authz";
 import { notifyAssignmentGraded, notifySubmissionReceived } from "../services/notifications";
 import type { AttachmentType, SubmissionAttachment, SubmissionWithAttachments } from "../types";
 
@@ -119,40 +119,6 @@ export const submitSolution = createSafeAction(
     revalidatePath(`/dashboard/analytics/${user.id}`);
     revalidatePath("/dashboard/analytics");
     return data;
-  }
-);
-
-export const getSubmissionsByAssignment = createSafeAction(
-  z.object({ assignmentId: z.string() }),
-  ["teacher", "admin"],
-  async ({ input, user, supabase }): Promise<SubmissionWithAttachments[]> => {
-    await requireTeacherAssignmentAccess(supabase, user, input.assignmentId);
-
-    const { data, error } = await supabase
-      .from("submissions")
-      .select(
-        `
-        *,
-        submission_attachments (*)
-      `
-      )
-      .eq("assignment_id", input.assignmentId)
-      .order("submitted_at", { ascending: false });
-
-    if (error) throw new Error(error.message);
-
-    return (data || []).map((sub) => {
-      const sortedAttachments: SubmissionAttachment[] = [...(sub.submission_attachments || [])]
-        .sort((a, b) => a.order_index - b.order_index)
-        .map((att) => ({
-          ...att,
-          file_type: (att.file_type === "audio" ? "audio" : "document") as AttachmentType,
-        }));
-      return {
-        ...sub,
-        submission_attachments: sortedAttachments,
-      };
-    });
   }
 );
 
