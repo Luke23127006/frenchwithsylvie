@@ -2,8 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, FileAudio, FileText, Pause, Play } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowSquareOut,
+  FileText,
+  Headphones,
+  Pause,
+  Play,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { SlidingPills } from "@/components/ui/sliding-pills";
 import type { AssignmentAttachment, SubmissionAttachment } from "@/lib/types";
 
 type PreviewAttachment = AssignmentAttachment | SubmissionAttachment;
@@ -25,8 +33,12 @@ export function MaterialViewer({
   assignmentAttachments,
   submissionAttachments,
 }: MaterialViewerProps) {
-  const [selectedAssignmentDocId, setSelectedAssignmentDocId] = useState<string | null>(null);
-  const [selectedSubmissionDocId, setSelectedSubmissionDocId] = useState<string | null>(null);
+  const [selectedAssignmentDocId, setSelectedAssignmentDocId] = useState<string | null>(
+    null
+  );
+  const [selectedSubmissionDocId, setSelectedSubmissionDocId] = useState<string | null>(
+    null
+  );
   const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -34,22 +46,31 @@ export function MaterialViewer({
   const sortedAssignmentAttachments = [...assignmentAttachments].sort(
     (a, b) => a.order_index - b.order_index
   );
-  const assignmentDocs = sortedAssignmentAttachments.filter((a) => a.file_type === "document");
-  const assignmentAudios = sortedAssignmentAttachments.filter((a) => a.file_type === "audio");
+  const assignmentDocs = sortedAssignmentAttachments.filter(
+    (a) => a.file_type === "document"
+  );
+  const assignmentAudios = sortedAssignmentAttachments.filter(
+    (a) => a.file_type === "audio"
+  );
 
   const submittedDocs = submissionAttachments.filter((a) => a.file_type === "document");
   const submittedAudios = [...submissionAttachments]
     .filter((a) => a.file_type === "audio")
     .sort((a, b) => a.order_index - b.order_index);
 
-  const activeAudios: PreviewAttachment[] = viewMode === "assignment" ? assignmentAudios : submittedAudios;
+  const activeAudios: PreviewAttachment[] =
+    viewMode === "assignment" ? assignmentAudios : submittedAudios;
   const activeAudioTrack: PreviewAttachment | null =
     activeAudios.find((a) => a.id === selectedAudioTrackId) || activeAudios[0] || null;
 
   const activeAssignmentDocId =
-    assignmentDocs.find((a) => a.id === selectedAssignmentDocId)?.id || assignmentDocs[0]?.id || null;
+    assignmentDocs.find((a) => a.id === selectedAssignmentDocId)?.id ||
+    assignmentDocs[0]?.id ||
+    null;
   const activeSubmissionDocId =
-    submittedDocs.find((a) => a.id === selectedSubmissionDocId)?.id || submittedDocs[0]?.id || null;
+    submittedDocs.find((a) => a.id === selectedSubmissionDocId)?.id ||
+    submittedDocs[0]?.id ||
+    null;
 
   const previewUrl =
     viewMode === "assignment"
@@ -96,57 +117,64 @@ export function MaterialViewer({
   }, [activeAudioTrack?.id]);
 
   return (
-    <div className="w-full md:w-[60%] border-r bg-white p-4 md:p-8 flex flex-col h-[50vh] md:h-[calc(100vh-65px)] overflow-y-auto relative custom-scrollbar">
-      <div className="flex justify-between items-start mb-4 flex-wrap gap-4 shrink-0">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" asChild className="h-8 w-8 -ml-2 shrink-0">
-              <Link href="/student">
-                <ArrowLeft className="h-5 w-5 text-slate-500 hover:text-slate-900" />
-              </Link>
-            </Button>
-            <h1 className="text-2xl font-bold">{assignmentTitle}</h1>
-          </div>
+    <div className="relative flex w-full flex-col gap-4 bg-card p-4 md:h-[calc(100vh-65px)] md:w-[60%] md:overflow-y-auto md:border-r md:p-7">
+      {/* Header Row: Back + Title + View Full */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            asChild
+            aria-label="Back to assignments"
+            className="-ml-2 h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
+          >
+            <Link href="/student">
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+          </Button>
+          <h1 className="truncate font-heading text-2xl font-bold text-foreground">
+            {assignmentTitle}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
           {hasSubmission && (
-            <div className="flex bg-slate-100 p-1.5 rounded-xl w-fit mt-1">
-              <Button
-                variant={viewMode === "assignment" ? "default" : "ghost"}
-                size="lg"
-                onClick={() => handleModeSwitch("assignment")}
-                className={`rounded-lg font-semibold text-base px-6 ${
-                  viewMode === "assignment" ? "shadow-sm" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Assignment
-              </Button>
-              <Button
-                variant={viewMode === "submission" ? "default" : "ghost"}
-                size="lg"
-                onClick={() => handleModeSwitch("submission")}
-                className={`rounded-lg font-semibold text-base px-6 ${
-                  viewMode === "submission" ? "shadow-sm" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                My Submission
-              </Button>
-            </div>
+            <SlidingPills
+              items={[
+                { key: "assignment", label: "Assignment" },
+                { key: "submission", label: "My Submission" },
+              ]}
+              value={viewMode}
+              onChange={handleModeSwitch}
+              layoutId="student-material-mode"
+              size="sm"
+            />
+          )}
+          {previewUrl && (
+            <Button variant="outline" size="sm" asChild className="h-8 gap-1.5">
+              <a href={previewUrl} target="_blank" rel="noopener noreferrer">
+                Open Full
+                <ArrowSquareOut className="h-3.5 w-3.5 text-primary" />
+              </a>
+            </Button>
           )}
         </div>
       </div>
 
+      {/* Master Audio Player */}
       {activeAudioTrack && (
-        <div className="shrink-0 bg-white border rounded-xl shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] p-3 flex items-center gap-4 animate-in fade-in mb-4">
-          <div className="bg-indigo-100 p-2.5 rounded-lg shrink-0">
-            <FileAudio className="h-5 w-5 text-indigo-700" />
+        <div className="flex shrink-0 items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+          <div className="shrink-0 rounded-lg bg-primary/15 p-2 text-primary">
+            <Headphones className="h-5 w-5" weight="duotone" />
           </div>
-          <div className="flex-1 min-w-0 flex flex-col justify-center">
-            <p className="text-sm font-semibold text-slate-800 truncate mb-1 px-1">
+          <div className="flex min-w-0 flex-1 flex-col justify-center">
+            <p className="mb-1 truncate px-1 text-sm font-semibold text-foreground">
               {activeAudioTrack.file_name}
             </p>
             <audio
               ref={audioRef}
               controls
-              className="w-full h-8 outline-none [&::-webkit-media-controls-panel]:bg-slate-50"
+              className="h-9 w-full outline-none"
               src={activeAudioTrack.file_url}
             >
               Your browser does not support the audio element.
@@ -155,86 +183,56 @@ export function MaterialViewer({
         </div>
       )}
 
-      {activeAudios.length > 0 && (
-        <div className="mb-4 space-y-3 shrink-0">
-          <h3 className="font-semibold text-slate-700">
-            {viewMode === "assignment" ? "Listening Audio" : "My Speaking Audios"}
-          </h3>
-          <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
-            {activeAudios.map((att) => {
-              const isCurrent = activeAudioTrack?.id === att.id;
-              return (
-                <div
-                  key={att.id}
-                  onClick={() => togglePlay(att)}
-                  className={`flex-shrink-0 flex items-center gap-3 p-2 pr-4 rounded-md cursor-pointer transition-colors border ${
+      {/* Audio Track Selector — only shown when there are 2+ audio tracks */}
+      {activeAudios.length > 1 && (
+        <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">
+          {activeAudios.map((att) => {
+            const isCurrent = activeAudioTrack?.id === att.id;
+            return (
+              <button
+                type="button"
+                key={att.id}
+                onClick={() => togglePlay(att)}
+                className={`flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-left transition-colors ${
+                  isCurrent
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border bg-muted/40 text-foreground hover:bg-accent"
+                }`}
+              >
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full ${
                     isCurrent
-                      ? "bg-indigo-50 border-indigo-200"
-                      : "bg-slate-50 border-transparent hover:bg-slate-100 hover:border-slate-200"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
-                  <div className="flex items-center gap-2 overflow-hidden">
-                    <div
-                      className={`p-1.5 rounded-full ${
-                        isCurrent ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-600"
-                      }`}
-                    >
-                      {isCurrent && isPlaying ? (
-                        <Pause className="h-4 w-4" />
-                      ) : (
-                        <Play className="h-4 w-4 ml-0.5" />
-                      )}
-                    </div>
-                    <span
-                      className={`text-sm font-medium whitespace-nowrap ${
-                        isCurrent ? "text-indigo-900" : "text-slate-700"
-                      }`}
-                    >
-                      {att.file_name}
-                    </span>
-                  </div>
-                  {isCurrent && isPlaying && (
-                    <div className="flex gap-1 items-end h-4 ml-2">
-                      <span className="w-1 bg-indigo-400 animate-pulse h-full rounded-t-sm" />
-                      <span
-                        className="w-1 bg-indigo-400 animate-pulse h-2/3 rounded-t-sm"
-                        style={{ animationDelay: "150ms" }}
-                      />
-                      <span
-                        className="w-1 bg-indigo-400 animate-pulse h-4/5 rounded-t-sm"
-                        style={{ animationDelay: "300ms" }}
-                      />
-                    </div>
+                  {isCurrent && isPlaying ? (
+                    <Pause className="h-3 w-3" weight="fill" />
+                  ) : (
+                    <Play className="ml-0.5 h-3 w-3" weight="fill" />
                   )}
-                </div>
-              );
-            })}
-          </div>
+                </span>
+                <span className="whitespace-nowrap text-xs font-medium">
+                  {att.file_name}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 
-      <div className="flex justify-between items-center mb-3 shrink-0 mt-2">
-        <h3 className="font-semibold text-slate-700">Document Preview</h3>
-        {previewUrl && (
-          <Button variant="outline" size="sm" asChild className="h-8">
-            <a href={previewUrl} target="_blank" rel="noopener noreferrer">
-              <FileText className="mr-2 h-3.5 w-3.5 text-blue-600" />
-              View Full
-            </a>
-          </Button>
-        )}
-      </div>
-
+      {/* Multi-Document Tabs — only shown when 2+ documents */}
       {viewMode === "assignment" && assignmentDocs.length > 1 && (
-        <div className="flex gap-2 mb-4 overflow-x-auto pb-2 shrink-0 custom-scrollbar">
+        <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">
           {assignmentDocs.map((att, index) => (
             <button
+              type="button"
               key={att.id}
               onClick={() => setSelectedAssignmentDocId(att.id)}
-              className={`flex-shrink-0 px-4 py-2 rounded-md border text-sm font-medium transition-colors ${
+              className={`shrink-0 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 activeAssignmentDocId === att.id
-                  ? "bg-blue-50 border-blue-500 text-blue-700"
-                  : "bg-white hover:bg-slate-50 text-slate-600"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
               {att.file_name || `Document ${index + 1}`}
@@ -244,15 +242,16 @@ export function MaterialViewer({
       )}
 
       {viewMode === "submission" && submittedDocs.length > 1 && (
-        <div className="flex gap-2 mb-4 overflow-x-auto pb-2 shrink-0 custom-scrollbar">
+        <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">
           {submittedDocs.map((att, index) => (
             <button
+              type="button"
               key={att.id}
               onClick={() => setSelectedSubmissionDocId(att.id)}
-              className={`flex-shrink-0 px-4 py-2 rounded-md border text-sm font-medium transition-colors ${
+              className={`shrink-0 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 activeSubmissionDocId === att.id
-                  ? "bg-blue-50 border-blue-500 text-blue-700"
-                  : "bg-white hover:bg-slate-50 text-slate-600"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
               {att.file_name || `Document ${index + 1}`}
@@ -261,17 +260,18 @@ export function MaterialViewer({
         </div>
       )}
 
-      <div className="flex-1 min-h-[40vh] md:min-h-[400px] lg:min-h-[500px] bg-slate-100 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden relative mb-4 shrink-0 group">
+      {/* Direct Document Preview Frame */}
+      <div className="relative flex min-h-[440px] flex-1 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/35 md:min-h-[480px]">
         {previewUrl ? (
           <iframe
             src={previewUrl}
-            className="absolute inset-0 w-full h-full"
+            className="absolute inset-0 h-full w-full"
             title={viewMode === "assignment" ? assignmentTitle : "Preview"}
           />
         ) : (
-          <div className="text-muted-foreground flex flex-col items-center p-8 text-center">
-            <FileText className="h-16 w-16 mb-4 opacity-20" />
-            <p>No document provided for this {viewMode}.</p>
+          <div className="flex flex-col items-center p-8 text-center text-muted-foreground">
+            <FileText className="mb-3 h-12 w-12 opacity-25" weight="duotone" />
+            <p className="text-sm">No document for this {viewMode}.</p>
           </div>
         )}
       </div>

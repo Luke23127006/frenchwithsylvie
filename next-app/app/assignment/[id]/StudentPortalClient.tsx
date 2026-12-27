@@ -2,10 +2,31 @@
 
 import { useState, useTransition } from "react";
 import toast from "react-hot-toast";
-import { CheckCircle2, Trash2 } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
+import {
+  CheckCircle,
+  FileText,
+  GraduationCap,
+  PaperPlaneTilt,
+  Trash,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MultiAttachmentUploader, type StagedAttachment } from "@/components/MultiAttachmentUploader";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SlidingPills } from "@/components/ui/sliding-pills";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  MultiAttachmentUploader,
+  type StagedAttachment,
+} from "@/components/MultiAttachmentUploader";
 import { MaterialViewer } from "@/components/student/MaterialViewer";
 import { FeedbackCard } from "@/components/student/FeedbackCard";
 import { removeSubmission, submitSolution } from "@/lib/actions/submissions";
@@ -21,15 +42,23 @@ export default function StudentPortalClient({
   assignment,
   existingSubmission,
 }: StudentPortalClientProps) {
-  const [submission, setSubmission] = useState<SubmissionWithAttachments | null>(existingSubmission);
+  const [submission, setSubmission] = useState<SubmissionWithAttachments | null>(
+    existingSubmission
+  );
   const [stagedAttachments, setStagedAttachments] = useState<StagedAttachment[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [viewMode, setViewMode] = useState<"assignment" | "submission">("assignment");
+  const [mobileTab, setMobileTab] = useState<"materials" | "work">("materials");
   const [isRecording, setIsRecording] = useState(false);
+  const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const submittedAttachments = submission?.submission_attachments || [];
+  const hasFeedback = Boolean(submission && (submission.grade || submission.feedback));
+  const isGraded = Boolean(
+    submission && submission.grade !== null && submission.grade !== undefined
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,20 +67,37 @@ export default function StudentPortalClient({
       return;
     }
 
-    const hasImages = stagedAttachments.some((att) => att.file?.type.startsWith("image/"));
-    if (hasImages) {
-      toast.error("Please convert your images to a PDF before submitting!");
-      return;
-    }
-
     setIsUploading(true);
     setUploadProgress({});
 
     startTransition(async () => {
       try {
+        let attachmentsToUpload = stagedAttachments;
+        const imageAttachments = stagedAttachments.filter((att) =>
+          att.file?.type.startsWith("image/")
+        );
+        if (imageAttachments.length > 0) {
+          const { convertImagesToPDF } = await import("@/lib/pdf");
+          const pdfFile = await convertImagesToPDF(
+            imageAttachments.map((att) => att.file!)
+          );
+          const imageIds = new Set(imageAttachments.map((att) => att.id));
+          const pdfAttachment: StagedAttachment = {
+            id: uuidv4(),
+            type: "document",
+            file: pdfFile,
+            url: URL.createObjectURL(pdfFile),
+            name: pdfFile.name,
+          };
+          attachmentsToUpload = [
+            ...stagedAttachments.filter((att) => !imageIds.has(att.id)),
+            pdfAttachment,
+          ];
+        }
+
         const uploadedAttachments = await uploadAttachmentsToBucket({
           bucketName: "submissions",
-          attachments: stagedAttachments,
+          attachments: attachmentsToUpload,
           onProgress: (att, percentage) => {
             setUploadProgress((prev) => ({ ...prev, [att.id]: percentage }));
           },
@@ -95,15 +141,9 @@ export default function StudentPortalClient({
     });
   };
 
-  const handleRemove = () => {
+  const confirmRemove = () => {
     if (!submission) return;
-    if (
-      !window.confirm(
-        "Are you sure you want to remove your submission? This action cannot be undone."
-      )
-    ) {
-      return;
-    }
+    setConfirmRemoveOpen(false);
 
     startTransition(async () => {
       try {
@@ -127,28 +167,64 @@ export default function StudentPortalClient({
   };
 
   return (
-    <div className="h-[calc(100vh-65px)] bg-slate-50 flex flex-col md:flex-row">
-      <MaterialViewer
-        assignmentTitle={assignment.title}
-        hasSubmission={Boolean(submission)}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        assignmentAttachments={assignment.assignment_attachments || []}
-        submissionAttachments={submittedAttachments}
-      />
+    <div className="min-h-[calc(100vh-65px)] bg-background md:flex md:h-[calc(100vh-65px)] md:flex-row">
+      {/* Mobile Frosted Segmented Switcher */}
+      <div className="glass-header sticky top-16 z-30 border-b border-border/80 px-4 py-2.5 md:hidden">
+        <SlidingPills
+          items={[
+            {
+              key: "materials",
+              label: "Materials",
+              icon: <FileText className="h-4 w-4" weight="duotone" />,
+            },
+            {
+              key: "work",
+              label: submission?.grade
+                ? `Feedback (${submission.grade})`
+                : submission
+                  ? "Submitted"
+                  : "Submit",
+              icon: submission?.grade ? (
+                <GraduationCap className="h-4 w-4" weight="duotone" />
+              ) : submission ? (
+                <CheckCircle className="h-4 w-4" weight="duotone" />
+              ) : (
+                <PaperPlaneTilt className="h-4 w-4" weight="duotone" />
+              ),
+            },
+          ]}
+          value={mobileTab}
+          onChange={setMobileTab}
+          layoutId="student-mobile-tab"
+          fullWidth
+        />
+      </div>
 
-      {/* Right/Bottom Area: Submission Form / Feedback (40%) */}
-      <div className="w-full md:w-[40%] p-4 md:p-8 h-auto md:h-full md:overflow-y-auto">
-        <div className="max-w-md mx-auto space-y-6">
+      {/* Left Area: Materials & Preview */}
+      <div className={`${mobileTab === "materials" ? "block" : "hidden"} md:contents`}>
+        <MaterialViewer
+          assignmentTitle={assignment.title}
+          hasSubmission={Boolean(submission)}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          assignmentAttachments={assignment.assignment_attachments || []}
+          submissionAttachments={submittedAttachments}
+        />
+      </div>
+
+      {/* Right Area: Submission Form or Feedback-First View */}
+      <div
+        className={`${
+          mobileTab === "work" ? "block" : "hidden"
+        } w-full p-4 md:block md:h-full md:w-[40%] md:overflow-y-auto md:p-8`}
+      >
+        <div className="mx-auto max-w-md space-y-4">
           {!submission ? (
-            <Card className="shadow-lg border-t-4 border-t-primary">
-              <CardHeader>
-                <CardTitle className="text-2xl">Submit Your Work</CardTitle>
-                <CardDescription>
-                  Upload documents, images, or record audio clips. Drag and drop to reorder before submitting.
-                </CardDescription>
+            <Card className="border-t-4 border-t-primary shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-heading text-2xl">Submit Your Work</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-5">
                 <MultiAttachmentUploader
                   attachments={stagedAttachments}
                   setAttachments={setStagedAttachments}
@@ -161,8 +237,13 @@ export default function StudentPortalClient({
                 <Button
                   type="button"
                   onClick={handleSubmit}
-                  className="w-full text-lg h-14 rounded-full mt-4"
-                  disabled={isPending || isUploading || stagedAttachments.length === 0 || isRecording}
+                  className="h-11 w-full rounded-full text-base"
+                  disabled={
+                    isPending ||
+                    isUploading ||
+                    stagedAttachments.length === 0 ||
+                    isRecording
+                  }
                 >
                   {isUploading ? (
                     "Uploading..."
@@ -170,7 +251,8 @@ export default function StudentPortalClient({
                     "Submitting..."
                   ) : (
                     <>
-                      <CheckCircle2 className="mr-2 h-5 w-5" /> Submit Assignment
+                      <CheckCircle className="mr-2 h-5 w-5" weight="duotone" />
+                      Submit Assignment
                     </>
                   )}
                 </Button>
@@ -178,39 +260,71 @@ export default function StudentPortalClient({
             </Card>
           ) : (
             <>
-              <Card className="border-green-200 bg-green-50 text-center py-6 shadow-sm">
-                <CardContent className="space-y-4 pt-6">
-                  <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-                    <CheckCircle2 className="w-10 h-10 text-green-600" />
-                  </div>
-                  <CardTitle className="text-2xl text-green-800">Submitted Successfully!</CardTitle>
-                  <p className="text-green-700 font-medium">
-                    {submittedAttachments.length} attachments submitted.
-                  </p>
-                  {submission.grade !== null && submission.grade !== undefined ? (
-                    <p className="text-xs text-slate-600">
-                      This submission has been graded and can no longer be removed.
-                    </p>
-                  ) : (
-                    <div className="flex justify-center space-x-4 mt-4">
-                      <Button variant="destructive" disabled={isPending} onClick={handleRemove}>
-                        <Trash2 className="w-4 h-4 mr-2" />
-                        {isPending ? "Removing..." : "Remove Submission"}
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              {/* Put Teacher Feedback FIRST when graded/reviewed */}
+              {hasFeedback && (
+                <FeedbackCard
+                  submissionId={submission.id}
+                  grade={submission.grade}
+                  feedback={submission.feedback}
+                />
+              )}
 
-              <FeedbackCard
-                submissionId={submission.id}
-                grade={submission.grade}
-                feedback={submission.feedback}
-              />
+              {/* Compact Submitted Status Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-success-soft px-4 py-3.5">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle
+                    className="h-5 w-5 shrink-0 text-success"
+                    weight="duotone"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-success-ink">
+                      Submitted · {submittedAttachments.length} attachment
+                      {submittedAttachments.length === 1 ? "" : "s"}
+                    </p>
+                    {!isGraded && (
+                      <p className="text-xs text-muted-foreground">Awaiting grade</p>
+                    )}
+                  </div>
+                </div>
+
+                {!isGraded ? (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => setConfirmRemoveOpen(true)}
+                  >
+                    <Trash className="mr-1.5 h-3.5 w-3.5" />
+                    {isPending ? "Removing..." : "Remove"}
+                  </Button>
+                ) : (
+                  <span className="text-xs font-medium text-muted-foreground">Graded</span>
+                )}
+              </div>
             </>
           )}
         </div>
       </div>
+
+      <AlertDialog open={confirmRemoveOpen} onOpenChange={setConfirmRemoveOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove your submission?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete your submitted files so you can upload a new attempt.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRemove}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Remove Submission
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

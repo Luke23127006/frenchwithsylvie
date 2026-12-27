@@ -1,97 +1,105 @@
-import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { Button } from './button'
-import { Bold, Italic, List, ListOrdered, Strikethrough } from 'lucide-react'
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import {
+  ListBullets,
+  ListNumbers,
+  TextB,
+  TextItalic,
+  TextStrikethrough,
+} from "@phosphor-icons/react";
+import { Button } from "./button";
 
 interface RichTextEditorProps {
-  value: string
-  onChange: (value: string) => void
-  disabled?: boolean
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
 }
 
 export function RichTextEditor({ value, onChange, disabled }: RichTextEditorProps) {
   const editor = useEditor({
-    extensions: [
-      StarterKit,
-    ],
+    extensions: [StarterKit],
     content: value,
     editable: !disabled,
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML())
+      onChange(editor.getHTML());
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none focus:outline-none min-h-[150px] p-4',
+        class:
+          "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[150px] p-4 text-foreground",
       },
     },
-  })
+  });
 
-  // Synchronize when value prop changes from outside (e.g., selecting a new assignee)
-  // but prevent cursor jumping by only updating if the content is truly different
   if (editor && value !== editor.getHTML() && !editor.isFocused) {
-    editor.commands.setContent(value)
+    editor.commands.setContent(value);
   }
 
   if (!editor) {
-    return null
+    return null;
   }
 
   return (
-    <div className="border rounded-md overflow-hidden bg-white">
-      <div className="flex items-center gap-1 border-b p-1 bg-slate-50 flex-wrap">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/50 p-1.5">
         <Button
           variant="ghost"
           size="sm"
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
-          className={editor.isActive('bold') ? 'bg-slate-200' : ''}
+          className={editor.isActive("bold") ? "bg-primary/15 text-primary" : ""}
           disabled={disabled}
+          aria-label="Bold"
         >
-          <Bold className="h-4 w-4" />
+          <TextB className="h-4 w-4" weight="bold" />
         </Button>
         <Button
           variant="ghost"
           size="sm"
           type="button"
           onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={editor.isActive('italic') ? 'bg-slate-200' : ''}
+          className={editor.isActive("italic") ? "bg-primary/15 text-primary" : ""}
           disabled={disabled}
+          aria-label="Italic"
         >
-          <Italic className="h-4 w-4" />
+          <TextItalic className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"
           size="sm"
           type="button"
           onClick={() => editor.chain().focus().toggleStrike().run()}
-          className={editor.isActive('strike') ? 'bg-slate-200' : ''}
+          className={editor.isActive("strike") ? "bg-primary/15 text-primary" : ""}
           disabled={disabled}
+          aria-label="Strikethrough"
         >
-          <Strikethrough className="h-4 w-4" />
+          <TextStrikethrough className="h-4 w-4" />
         </Button>
-        <div className="w-[1px] h-4 bg-slate-300 mx-1" />
+        <div className="mx-1 h-4 w-px bg-border" />
         <Button
           variant="ghost"
           size="sm"
           type="button"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className={editor.isActive('bulletList') ? 'bg-slate-200' : ''}
+          className={editor.isActive("bulletList") ? "bg-primary/15 text-primary" : ""}
           disabled={disabled}
+          aria-label="Bullet list"
         >
-          <List className="h-4 w-4" />
+          <ListBullets className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"
           size="sm"
           type="button"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className={editor.isActive('orderedList') ? 'bg-slate-200' : ''}
+          className={editor.isActive("orderedList") ? "bg-primary/15 text-primary" : ""}
           disabled={disabled}
+          aria-label="Ordered list"
         >
-          <ListOrdered className="h-4 w-4" />
+          <ListNumbers className="h-4 w-4" />
         </Button>
       </div>
       <EditorContent editor={editor} />
     </div>
-  )
+  );
 }

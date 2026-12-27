@@ -11,7 +11,13 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { format, subDays, startOfYear, isAfter, isBefore } from "date-fns";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
 
@@ -69,9 +75,9 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 print:hidden w-full">
-        <div className="flex flex-col sm:flex-row gap-4 items-end">
-          <div className="space-y-1.5 w-[200px]">
+      <div className="flex w-full flex-col items-start justify-between gap-4 print:hidden md:flex-row md:items-end">
+        <div className="flex flex-col items-end gap-4 sm:flex-row">
+          <div className="w-[200px] space-y-1.5">
             <Label>Time Range</Label>
             <Select value={range} onValueChange={setRange}>
               <SelectTrigger>
@@ -88,15 +94,15 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
           </div>
 
           {range === "custom" && (
-            <div className="flex flex-col sm:flex-row gap-4 items-center">
-              <div className="p-2 border rounded-md bg-muted/10 relative">
-                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="flex flex-col items-center gap-4 sm:flex-row">
+              <div className="relative rounded-md border bg-muted/20 p-2">
+                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Start
                 </span>
                 <DatePicker date={customStart} setDate={setCustomStart} />
               </div>
-              <div className="p-2 border rounded-md bg-muted/10 relative">
-                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <div className="relative rounded-md border bg-muted/20 p-2">
+                <span className="absolute -top-2.5 left-2 bg-card px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   End
                 </span>
                 <DatePicker date={customEnd} setDate={setCustomEnd} />
@@ -105,57 +111,73 @@ export default function GradeTrendChart({ data }: GradeTrendChartProps) {
           )}
         </div>
 
-        <div className="text-right pb-1">
+        <div className="pb-1 text-right">
           <p className="text-sm text-muted-foreground">Range Average</p>
-          <p className="text-2xl font-bold text-primary">
+          <p className="font-heading text-2xl font-bold text-primary">
             {gradedData.length > 0 ? averageScore.toFixed(2) : "N/A"}
           </p>
         </div>
       </div>
 
-      <div className="w-full h-[300px] mt-4 print:h-[250px] print:mt-0">
+      <div className="mt-4 h-[300px] w-full print:mt-0 print:h-[250px]">
         {filteredData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={filteredData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke="var(--border)"
+              />
               <XAxis
                 dataKey="dateFormatted"
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                 tickMargin={10}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 domain={[0, 100]}
-                tick={{ fill: "#6b7280", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  borderRadius: "8px",
-                  border: "none",
-                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                  backgroundColor: "var(--popover)",
+                  color: "var(--popover-foreground)",
+                  borderRadius: "10px",
+                  border: "1px solid var(--border)",
+                  boxShadow: "0 8px 20px -4px rgb(0 0 0 / 0.14)",
                 }}
-                labelStyle={{ fontWeight: "bold", color: "#111827", marginBottom: "4px" }}
+                labelStyle={{
+                  fontWeight: 600,
+                  color: "var(--popover-foreground)",
+                  marginBottom: "4px",
+                }}
                 formatter={(value, _name, item) => [
                   value === null || value === undefined ? "Not Graded" : `${value}/100`,
-                  (item?.payload as { assignment_title?: string } | undefined)?.assignment_title ?? "Assignment",
+                  (item?.payload as { assignment_title?: string } | undefined)
+                    ?.assignment_title ?? "Assignment",
                 ]}
               />
               <Line
                 type="monotone"
                 dataKey="numeric_grade"
-                stroke="#3b82f6"
+                stroke="var(--chart-1)"
                 strokeWidth={3}
-                dot={{ r: 4, fill: "#3b82f6", strokeWidth: 2, stroke: "#fff" }}
-                activeDot={{ r: 6 }}
+                dot={{
+                  r: 4,
+                  fill: "var(--chart-1)",
+                  strokeWidth: 2,
+                  stroke: "var(--card)",
+                }}
+                activeDot={{ r: 6, fill: "var(--chart-2)" }}
                 connectNulls={true}
               />
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground border rounded-md border-dashed">
+          <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed text-muted-foreground">
             No submissions found in this time range.
           </div>
         )}

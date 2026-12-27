@@ -2,10 +2,18 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { CheckCircle2, Clock, FileText, UserMinus } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle,
+  Clock,
+  Feather,
+  FileText,
+  UserMinus,
+} from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { AssignmentReviewHeader } from "@/components/dashboard/AssignmentReviewHeader";
 import { SubmissionViewer } from "@/components/dashboard/SubmissionViewer";
 import ReviewEditor from "@/components/dashboard/ReviewEditor";
@@ -21,19 +29,40 @@ interface TeacherReviewClientProps {
   allStudents: StudentSummary[];
 }
 
+function getInitialAssignee(
+  assignees: AssigneeWithSubmission[]
+): AssigneeWithSubmission | null {
+  return (
+    assignees.find((a) => a.has_submitted && !a.submission?.grade) ||
+    assignees.find((a) => a.has_submitted) ||
+    null
+  );
+}
+
 export default function TeacherReviewClient({
   assignmentData,
   allStudents,
 }: TeacherReviewClientProps) {
-  const [selectedAssignee, setSelectedAssignee] = useState<AssigneeWithSubmission | null>(null);
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState<string | null>(
+    () => getInitialAssignee(assignmentData.assignees)?.id ?? null
+  );
   const [reviewDirty, setReviewDirty] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
-  const [updatedReviews, setUpdatedReviews] = useState<Record<string, SubmissionWithAttachments>>({});
+  const [updatedReviews, setUpdatedReviews] = useState<
+    Record<string, SubmissionWithAttachments>
+  >({});
 
   const assignees = assignmentData.assignees.map((assignee) => ({
     ...assignee,
     submission: updatedReviews[assignee.id] || assignee.submission,
   }));
+
+  const selectedIndex = assignees.findIndex((a) => a.id === selectedAssigneeId);
+  const selectedAssignee = selectedIndex >= 0 ? assignees[selectedIndex] : null;
+
+  const needsGradingCount = assignees.filter(
+    (a) => a.has_submitted && !a.submission?.grade
+  ).length;
 
   const canLeaveReview = () => {
     if (reviewBusy) {
@@ -46,11 +75,20 @@ export default function TeacherReviewClient({
   const handleSelectAssignee = (assignee: AssigneeWithSubmission) => {
     if (selectedAssignee?.id === assignee.id || !canLeaveReview()) return;
     setReviewDirty(false);
-    setSelectedAssignee(assignee);
+    setSelectedAssigneeId(assignee.id);
+  };
+
+  const selectAdjacent = (direction: -1 | 1) => {
+    if (assignees.length === 0) return;
+    const nextIdx =
+      selectedIndex < 0
+        ? 0
+        : (selectedIndex + direction + assignees.length) % assignees.length;
+    handleSelectAssignee(assignees[nextIdx]);
   };
 
   return (
-    <div className="container mx-auto max-w-7xl p-4 md:p-8 space-y-6">
+    <div className="container mx-auto max-w-[1600px] space-y-5 px-4 py-5 md:px-6">
       <AssignmentReviewHeader
         assignmentId={assignmentData.id}
         initialTitle={assignmentData.title}
@@ -63,14 +101,14 @@ export default function TeacherReviewClient({
       />
 
       {assignmentData.audio_urls && assignmentData.audio_urls.length > 0 && (
-        <Card className="mb-6">
+        <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Listening Audio</CardTitle>
+            <CardTitle className="font-heading text-lg">Listening Audio</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-3">
               {assignmentData.audio_urls.map((audioUrl, index) => (
-                <audio key={index} controls className="w-full h-10" src={audioUrl}>
+                <audio key={index} controls className="h-10 w-full" src={audioUrl}>
                   Your browser does not support the audio element.
                 </audio>
               ))}
@@ -79,100 +117,137 @@ export default function TeacherReviewClient({
         </Card>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 relative items-start">
-        {/* Left Panel: Assignees List */}
-        <Card className="md:col-span-3 flex flex-col h-[calc(100vh-8rem)] overflow-hidden sticky top-8">
-          <CardHeader className="pb-3 border-b bg-slate-50/50">
-            <CardTitle className="text-lg flex justify-between items-center">
-              Assigned
-              <Badge variant="secondary">{assignmentData.assignees.length}</Badge>
-            </CardTitle>
-          </CardHeader>
-          <ScrollArea className="flex-1">
-            <div className="divide-y">
-              {assignmentData.assignees.length === 0 ? (
-                <div className="p-8 text-center text-muted-foreground flex flex-col items-center">
-                  <UserMinus className="h-10 w-10 mb-2 opacity-20" />
-                  <p>No students assigned.</p>
-                </div>
-              ) : (
-                assignees.map((assignee) => (
-                  <button
-                    key={assignee.id}
-                    onClick={() => handleSelectAssignee(assignee)}
-                    className={`w-full text-left p-4 hover:bg-slate-50 transition-colors flex items-center justify-between group ${
-                      selectedAssignee?.id === assignee.id
-                        ? "bg-primary/5 border-l-4 border-l-primary"
-                        : "border-l-4 border-l-transparent"
-                    }`}
-                  >
-                    <div>
-                      <p className="font-medium text-slate-900 group-hover:text-primary transition-colors">
-                        {assignee.full_name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">@{assignee.username}</p>
-                    </div>
-                    {!assignee.has_submitted ? (
-                      <Badge variant="outline" className="text-slate-500 border-slate-200">
-                        <Clock className="h-3 w-3 mr-1" /> Pending
-                      </Badge>
-                    ) : assignee.submission?.grade ? (
-                      <Badge variant="default" className="bg-green-600 hover:bg-green-700">
-                        <CheckCircle2 className="h-3 w-3 mr-1" /> {assignee.submission.grade}/100
-                      </Badge>
-                    ) : (
-                      <Badge variant="default" className="bg-amber-500 hover:bg-amber-600 text-white">
-                        <Clock className="h-3 w-3 mr-1" /> Needs Grading
-                      </Badge>
-                    )}
-                  </button>
-                ))
-              )}
-            </div>
-          </ScrollArea>
-        </Card>
+      {/* Compact Horizontal Student Switcher Bar (frees full width for PDF + Review) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-warm-sm">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-0.5">
+          <div className="mr-1 flex shrink-0 items-center gap-2 border-r border-border pr-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Students ({assignees.length})
+            </span>
+            {needsGradingCount > 0 && (
+              <Badge className="bg-brand-coral-soft text-brand-coral-ink hover:bg-brand-coral-soft">
+                {needsGradingCount} to grade
+              </Badge>
+            )}
+          </div>
 
-        {/* Right Panel: Submission Viewer & Grading */}
-        <div className="md:col-span-9 flex flex-col gap-6 items-start">
-          {!selectedAssignee ? (
-            <Card className="w-full flex flex-col items-center justify-center text-muted-foreground p-8 min-h-[500px] bg-slate-50/50">
-              <FileText className="h-16 w-16 mb-4 opacity-20" />
-              <h3 className="text-xl font-medium text-slate-700 mb-1">Select a Student</h3>
-              <p className="text-center max-w-sm">
-                Click on a student from the left panel to view their submission status and submitted files.
-              </p>
-            </Card>
-          ) : !selectedAssignee.has_submitted || !selectedAssignee.submission ? (
-            <Card className="w-full flex flex-col items-center justify-center text-muted-foreground p-8 min-h-[500px] bg-slate-50/50">
-              <Clock className="h-16 w-16 mb-4 opacity-20" />
-              <h3 className="text-xl font-medium text-slate-700 mb-1">Waiting for Submission</h3>
-              <p className="text-center max-w-sm">
-                {selectedAssignee.full_name} hasn&apos;t submitted their work for this assignment yet.
-              </p>
-            </Card>
+          {assignees.length === 0 ? (
+            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <UserMinus className="h-4 w-4" /> No students assigned.
+            </span>
           ) : (
-            <>
-              <SubmissionViewer
-                key={selectedAssignee.submission.id}
-                studentName={selectedAssignee.full_name}
-                submission={selectedAssignee.submission}
-              />
-
-              <ReviewEditor
-                key={`review-${selectedAssignee.submission.id}`}
-                submission={selectedAssignee.submission}
-                onDirtyChange={setReviewDirty}
-                onBusyChange={setReviewBusy}
-                onSaved={(review) => {
-                  const updated = { ...selectedAssignee.submission!, ...review };
-                  setUpdatedReviews((previous) => ({ ...previous, [selectedAssignee.id]: updated }));
-                  setSelectedAssignee({ ...selectedAssignee, submission: updated });
-                }}
-              />
-            </>
+            assignees.map((assignee) => {
+              const isSelected = selectedAssignee?.id === assignee.id;
+              return (
+                <button
+                  type="button"
+                  key={assignee.id}
+                  onClick={() => handleSelectAssignee(assignee)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-all ${
+                    isSelected
+                      ? "border-primary bg-primary/10 text-foreground shadow-xs ring-1 ring-primary/30"
+                      : "border-border bg-muted/35 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  <span className={isSelected ? "font-semibold text-foreground" : ""}>
+                    {assignee.full_name}
+                  </span>
+                  {!assignee.has_submitted ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      <Clock className="h-3 w-3" /> Pending
+                    </span>
+                  ) : assignee.submission?.grade ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-ink">
+                      <CheckCircle className="h-3 w-3" weight="duotone" />
+                      {assignee.submission.grade}/100
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-sun-soft px-2 py-0.5 text-[11px] font-semibold text-brand-sun-ink">
+                      <Feather className="h-3 w-3" weight="duotone" /> Grade
+                    </span>
+                  )}
+                </button>
+              );
+            })
           )}
         </div>
+
+        {assignees.length > 1 && (
+          <div className="flex shrink-0 items-center gap-1 border-l border-border pl-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Previous student"
+              onClick={() => selectAdjacent(-1)}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <span className="px-1 text-xs font-medium tabular-nums text-muted-foreground">
+              {selectedIndex >= 0 ? `${selectedIndex + 1}/${assignees.length}` : "—"}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Next student"
+              onClick={() => selectAdjacent(1)}
+            >
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
       </div>
+
+      {/* Wide 2-Column Grading Workspace (67% Submission / 33% Review) */}
+      {!selectedAssignee ? (
+        <Card className="flex min-h-[460px] w-full flex-col items-center justify-center bg-muted/25 p-8 text-muted-foreground">
+          <FileText className="mb-4 h-14 w-14 opacity-25" weight="duotone" />
+          <h3 className="mb-1 font-heading text-xl font-semibold text-foreground">
+            Select a Student
+          </h3>
+          <p className="max-w-sm text-center text-sm">
+            Choose a student from the bar above to review their submission.
+          </p>
+        </Card>
+      ) : !selectedAssignee.has_submitted || !selectedAssignee.submission ? (
+        <Card className="flex min-h-[460px] w-full flex-col items-center justify-center bg-muted/25 p-8 text-muted-foreground">
+          <Clock className="mb-4 h-14 w-14 opacity-25" weight="duotone" />
+          <h3 className="mb-1 font-heading text-xl font-semibold text-foreground">
+            Waiting for Submission
+          </h3>
+          <p className="max-w-sm text-center text-sm">
+            {selectedAssignee.full_name} hasn&apos;t submitted their work for this
+            assignment yet.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <SubmissionViewer
+              key={selectedAssignee.submission.id}
+              studentName={selectedAssignee.full_name}
+              submission={selectedAssignee.submission}
+            />
+          </div>
+
+          <div className="lg:sticky lg:top-20 lg:col-span-4">
+            <ReviewEditor
+              key={`review-${selectedAssignee.submission.id}`}
+              submission={selectedAssignee.submission}
+              onDirtyChange={setReviewDirty}
+              onBusyChange={setReviewBusy}
+              onSaved={(review) => {
+                const updated = { ...selectedAssignee.submission!, ...review };
+                setUpdatedReviews((previous) => ({
+                  ...previous,
+                  [selectedAssignee.id]: updated,
+                }));
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

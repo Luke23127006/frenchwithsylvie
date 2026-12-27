@@ -1,12 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AssigneePicker } from "@/components/dashboard/AssigneePicker";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { CreateAssignmentForm } from "@/components/dashboard/CreateAssignmentForm";
-import { AssignmentsTable } from "@/components/dashboard/AssignmentsTable";
-import type { StudentSummary, TeacherAssignmentSummary, TrashedAssignmentSummary } from "@/lib/types";
+import {
+  AssignmentsTable,
+  type AssignmentStatusFilter,
+} from "@/components/dashboard/AssignmentsTable";
+import type {
+  StudentSummary,
+  TeacherAssignmentSummary,
+  TrashedAssignmentSummary,
+} from "@/lib/types";
 
 interface DashboardClientProps {
   assignments: TeacherAssignmentSummary[];
@@ -20,44 +32,45 @@ export default function DashboardClient({
   trashedAssignments = [],
 }: DashboardClientProps) {
   const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
-
-  const handleSelectAll = () => {
-    if (selectedStudents.length === students.length) {
-      setSelectedStudents([]);
-    } else {
-      setSelectedStudents(students.map((s) => s.id));
-    }
-  };
+  const [statusFilter, setStatusFilter] = useState<AssignmentStatusFilter>("all");
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   return (
-    <div className="grid gap-8 md:grid-cols-[1fr_350px]">
-      <CreateAssignmentForm
-        selectedStudents={selectedStudents}
-        onCreated={() => setSelectedStudents([])}
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground">
+          Assignments
+        </h1>
+        <Button onClick={() => setIsCreateOpen(true)} className="gap-1.5 shadow-xs">
+          <Plus className="h-4 w-4" weight="bold" />
+          New Assignment
+        </Button>
+      </div>
+
+      <AssignmentsTable
+        assignments={assignments}
+        trashedAssignments={trashedAssignments}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
       />
 
-      <Card className="md:col-span-1">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Assign Students</CardTitle>
-            <Button variant="ghost" size="sm" onClick={handleSelectAll}>
-              {selectedStudents.length === students.length ? "Deselect All" : "Select All"}
-            </Button>
-          </div>
-          <CardDescription>Select who should receive this assignment.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AssigneePicker
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-xl">New Assignment</DialogTitle>
+          </DialogHeader>
+          <CreateAssignmentForm
             students={students}
-            selectedIds={selectedStudents}
-            onChange={setSelectedStudents}
-            idPrefix="student"
-            heightClass="h-[200px]"
+            selectedStudents={selectedStudents}
+            onSelectedStudentsChange={setSelectedStudents}
+            onCreated={() => {
+              setSelectedStudents([]);
+              setIsCreateOpen(false);
+            }}
+            onCancel={() => setIsCreateOpen(false)}
           />
-        </CardContent>
-      </Card>
-
-      <AssignmentsTable assignments={assignments} trashedAssignments={trashedAssignments} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

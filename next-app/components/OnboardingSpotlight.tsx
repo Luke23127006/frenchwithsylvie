@@ -33,7 +33,11 @@ export default function OnboardingSpotlight({
   onNextStep,
 }: OnboardingSpotlightProps) {
   const [isUpdating, setIsUpdating] = useState(false);
-  const rectKey = useSyncExternalStore(subscribeLayout, getTargetRectKey, getServerRectKey);
+  const rectKey = useSyncExternalStore(
+    subscribeLayout,
+    getTargetRectKey,
+    getServerRectKey
+  );
 
   useEffect(() => {
     if (!isActive || isUpdating) return;
@@ -65,23 +69,23 @@ export default function OnboardingSpotlight({
     <>
       <div
         data-testid="spotlight-backdrop"
-        className="fixed inset-0 bg-black/70 z-[60]"
+        className="fixed inset-0 z-[60] bg-black/65 backdrop-blur-[1px]"
       />
 
       {hasTarget && (
         <div
           data-testid="spotlight-tooltip"
-          className="fixed z-[61] bg-white rounded-lg shadow-lg p-4 w-72 flex flex-col gap-3"
+          className="fixed z-[61] flex w-72 flex-col gap-3 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-xl"
           style={{
             top: `${topStr}px`,
             left: `min(${leftStr}px, calc(100vw - 300px))`,
           }}
         >
-          <div className="absolute -top-2 left-4 w-4 h-4 bg-white rotate-45" />
-          <p className="text-sm text-gray-700 font-medium relative z-10">
+          <div className="absolute -top-2 left-4 h-4 w-4 rotate-45 border-l border-t border-border bg-popover" />
+          <p className="relative z-10 text-sm font-medium text-foreground">
             Secure your account! Please update your default password.
           </p>
-          <div className="flex gap-2 justify-end relative z-10">
+          <div className="relative z-10 flex justify-end gap-2">
             <Button
               variant="ghost"
               size="sm"

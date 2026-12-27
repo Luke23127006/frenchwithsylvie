@@ -1,49 +1,80 @@
-import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from "next/font/google"
+import type { Metadata } from "next";
+import { Fraunces, Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 
-import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
+import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider";
+import { MotionProvider } from "@/components/MotionProvider";
 import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
 import HeaderWrapper from "@/components/HeaderWrapper";
-import { Toaster } from 'react-hot-toast';
+import { Toaster } from "react-hot-toast";
 
 export const metadata: Metadata = {
-  title: 'French with Sylvie',
-  description: 'French with Sylvie Portal',
+  title: "French with Sylvie",
+  description: "French with Sylvie Portal",
   icons: {
-    icon: '/logo.jpg',
-    apple: '/logo.jpg',
+    icon: "/logo.jpg",
+    apple: "/logo.jpg",
   },
-}
+};
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'})
+const fraunces = Fraunces({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+});
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
-})
+});
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", geist.variable)}
+      className={cn(
+        "antialiased",
+        fraunces.variable,
+        plusJakartaSans.variable,
+        fontMono.variable,
+        "font-sans"
+      )}
     >
-      <body>
+      <body suppressHydrationWarning className="min-h-screen bg-background text-foreground">
         <ThemeProvider>
-          <HeaderWrapper>
-            <Header />
-          </HeaderWrapper>
-          {children}
-          <Toaster position="bottom-right" />
+          <MotionProvider>
+            <HeaderWrapper>
+              <Header />
+            </HeaderWrapper>
+            {children}
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                style: {
+                  background: "var(--glass-popover-bg)",
+                  backdropFilter: "blur(16px)",
+                  color: "var(--card-foreground)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "0.875rem",
+                  boxShadow: "var(--shadow-warm-md)",
+                },
+              }}
+            />
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>
-  )
+  );
 }

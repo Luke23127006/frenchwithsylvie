@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import Link from "next/link";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import {
   Table,
   TableBody,
@@ -13,9 +14,14 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
 import type { SubmissionStatus } from "@/lib/submission-review";
 
 interface TableRowData {
@@ -36,29 +42,22 @@ interface StudentSubmissionsTableProps {
 export default function StudentSubmissionsTable({ data }: StudentSubmissionsTableProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("date_desc"); // Default: submission time descending
+  const [sortBy, setSortBy] = useState("date_desc");
 
   const processedData = useMemo(() => {
     const filtered = data.filter((item) => {
-      // Apply text search
       if (search && !item.title.toLowerCase().includes(search.toLowerCase())) {
         return false;
       }
-      // Apply status filter
       if (statusFilter !== "all" && item.status !== statusFilter) {
         return false;
       }
       return true;
     });
 
-    // Apply sorting
     filtered.sort((a, b) => {
-      if (sortBy === "date_desc") {
-        return b.timestamp - a.timestamp;
-      }
-      if (sortBy === "date_asc") {
-        return a.timestamp - b.timestamp;
-      }
+      if (sortBy === "date_desc") return b.timestamp - a.timestamp;
+      if (sortBy === "date_asc") return a.timestamp - b.timestamp;
       if (sortBy === "grade_desc") {
         const gradeA = a.grade !== null ? a.grade : -1;
         const gradeB = b.grade !== null ? b.grade : -1;
@@ -76,22 +75,22 @@ export default function StudentSubmissionsTable({ data }: StudentSubmissionsTabl
   }, [data, search, statusFilter, sortBy]);
 
   return (
-    <div className="rounded-xl border bg-card text-card-foreground shadow overflow-hidden print:shadow-none print:border-gray-300">
-      <div className="p-6 border-b print:p-4">
-        <h3 className="font-semibold text-lg mb-4">Submission History</h3>
-        
-        <div className="flex flex-col sm:flex-row gap-4 print:hidden">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+    <div className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs print:border-border print:shadow-none">
+      <div className="border-b p-6 print:p-4">
+        <h3 className="mb-4 font-heading text-lg font-semibold">Submission History</h3>
+
+        <div className="flex flex-col gap-3 print:hidden sm:flex-row">
+          <div className="relative max-w-sm flex-1">
+            <MagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Search assignments..."
-              className="pl-8"
+              className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          
+
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-[150px]">
               <SelectValue placeholder="Status" />
@@ -104,7 +103,7 @@ export default function StudentSubmissionsTable({ data }: StudentSubmissionsTabl
               <SelectItem value="missing">Missing</SelectItem>
             </SelectContent>
           </Select>
-          
+
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Sort By" />
@@ -118,10 +117,10 @@ export default function StudentSubmissionsTable({ data }: StudentSubmissionsTabl
           </Select>
         </div>
       </div>
-      
+
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow className="bg-muted/40 hover:bg-muted/40">
             <TableHead>Assignment</TableHead>
             <TableHead>Submitted On</TableHead>
             <TableHead>Status</TableHead>
@@ -131,32 +130,42 @@ export default function StudentSubmissionsTable({ data }: StudentSubmissionsTabl
         </TableHeader>
         <TableBody>
           {processedData.map((row) => (
-            <TableRow 
-              key={row.id} 
-              className={row.isMissing ? "bg-red-50/50 dark:bg-red-950/20" : ""}
+            <TableRow
+              key={row.id}
+              className={row.isMissing ? "bg-destructive/5" : ""}
             >
-              <TableCell className={`font-medium ${row.isMissing ? "text-red-600 dark:text-red-400" : ""}`}>
+              <TableCell
+                className={`font-medium ${row.isMissing ? "text-destructive" : ""}`}
+              >
                 {row.title || "Unknown"}
               </TableCell>
               <TableCell className={row.isMissing ? "text-muted-foreground" : ""}>
-                {row.submitted_at ? format(new Date(row.submitted_at), "MMM dd, yyyy HH:mm") : "-"}
+                {row.submitted_at
+                  ? format(new Date(row.submitted_at), "MMM dd, yyyy HH:mm")
+                  : "-"}
               </TableCell>
               <TableCell>
                 {row.status === "graded" && (
-                  <Badge variant="default" className="bg-green-500 hover:bg-green-600">Graded</Badge>
+                  <Badge className="bg-success-soft text-success-ink hover:bg-success-soft">
+                    Graded
+                  </Badge>
                 )}
                 {row.status === "pending" && (
-                  <Badge variant="secondary">Pending Review</Badge>
+                  <Badge className="bg-brand-sun-soft text-brand-sun-ink hover:bg-brand-sun-soft">
+                    Pending Review
+                  </Badge>
                 )}
-                {row.status === "reviewed" && (
-                  <Badge variant="outline">Reviewed</Badge>
-                )}
+                {row.status === "reviewed" && <Badge variant="outline">Reviewed</Badge>}
                 {row.status === "missing" && (
                   <Badge variant="destructive">Missing</Badge>
                 )}
               </TableCell>
-              <TableCell className={`text-right font-medium ${row.isMissing ? "text-muted-foreground" : ""}`}>
-                {row.grade !== null ? `${row.grade}/100` : '-'}
+              <TableCell
+                className={`text-right font-medium ${
+                  row.isMissing ? "text-muted-foreground" : ""
+                }`}
+              >
+                {row.grade !== null ? `${row.grade}/100` : "-"}
               </TableCell>
               <TableCell className="text-right">
                 <Button variant="secondary" size="sm" asChild>
@@ -167,7 +176,7 @@ export default function StudentSubmissionsTable({ data }: StudentSubmissionsTabl
           ))}
           {processedData.length === 0 && (
             <TableRow>
-              <TableCell colSpan={5} className="text-center py-6 text-muted-foreground">
+              <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
                 No assignments match your filters.
               </TableCell>
             </TableRow>
