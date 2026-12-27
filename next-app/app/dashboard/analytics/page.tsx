@@ -1,30 +1,35 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { CaretRight } from "@phosphor-icons/react/ssr";
 import AnalyticsData from "./AnalyticsData";
 import AnalyticsSkeleton from "@/components/dashboard/AnalyticsSkeleton";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
 export default function AnalyticsPage() {
   return (
-    <div className="container mx-auto max-w-6xl p-4 md:p-8 space-y-8">
-      {/* STATIC SHELL: Renders instantly! */}
-      <div className="mb-6 flex flex-col gap-4">
-        <div>
-          <Link href="/dashboard">
-            <Button variant="ghost" className="mb-2 -ml-4">
-              <ChevronLeft className="mr-2 h-4 w-4" />
-              Back to Dashboard
-            </Button>
+    <div className="container mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+      <div className="space-y-2">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 text-sm text-muted-foreground"
+        >
+          <Link href="/dashboard" className="transition-colors hover:text-primary">
+            Assignments
           </Link>
-          <h1 className="text-3xl font-bold tracking-tight">Class Analytics</h1>
-          <p className="text-muted-foreground">Monitor student performance and completion rates.</p>
+          <CaretRight className="h-3.5 w-3.5" />
+          <span className="font-medium text-foreground">Class Analytics</span>
+        </nav>
+        <div>
+          <h1 className="font-heading text-3xl font-bold tracking-tight">
+            Class Analytics
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Monitor student performance and completion rates.
+          </p>
         </div>
       </div>
 
-      {/* GRANULAR SUSPENSE BOUNDARY */}
       <Suspense fallback={<AnalyticsSkeleton />}>
         <AnalyticsData />
       </Suspense>

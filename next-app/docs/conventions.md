@@ -61,7 +61,7 @@ npm run test:email <email>       # Send sample Resend emails (scripts/test-email
 - **Server Actions**: Always wrap authenticated mutations/queries in `createSafeAction` (`lib/safe-action.ts`) with Zod schemas and explicit role arrays. Always call `revalidatePath(...)` for affected teacher, student, and analytics routes.
 - **Service-Role Safety**: Always obtain the Supabase client via `createAdminClient()` (`lib/supabase-admin.ts`, injected into `createSafeAction`) and verify resource ownership with `lib/authz.ts` or `requireFeedbackAccess` before reading or mutating.
 - **HTML Safety**: Rich-text feedback from TipTap is stored as HTML and must be sanitized with `sanitizeFeedbackHtml` (`lib/sanitize-html.ts`, zero-dependency server-safe allowlist sanitizer — do NOT import `isomorphic-dompurify`/`jsdom` in Server Components or Server Actions as `jsdom` crashes Vercel Serverless functions).
-- **Adding UI Components**: Use shadcn/ui (`npx shadcn@latest add <component>`); design tokens are OKLCH CSS variables in `app/globals.css`.
+- **Adding UI Components & Styling**: Use shadcn/ui (`npx shadcn@latest add <component>`) and semantic OKLCH CSS variables from `app/globals.css` (`bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `bg-brand-coral-soft`, `bg-brand-sun-soft`, `bg-success-soft`) — avoid hardcoded `bg-white`, `slate-*`, `blue-*`, or `indigo-*` classes so both Light and Dark mode stay consistent. For icons, use `@phosphor-icons/react` in Client Components and `@phosphor-icons/react/ssr` in Server Components (`weight="regular"` for controls, `weight="duotone"` for KPI/feature/empty-state highlights).
 
 ## 5. Known Gotchas & Legacy Items
 

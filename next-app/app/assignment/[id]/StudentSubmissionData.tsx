@@ -3,11 +3,13 @@ import { getStudentSubmission } from "@/lib/actions/submissions";
 import StudentPortalClient from "./StudentPortalClient";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { WarningCircle } from "@phosphor-icons/react/ssr";
+import { Button } from "@/components/ui/button";
 
 export default async function StudentSubmissionData({ id }: { id: string }) {
   const [result, submissionResult] = await Promise.all([
     getAssignmentById({ id }),
-    getStudentSubmission({ assignmentId: id })
+    getStudentSubmission({ assignmentId: id }),
   ]);
 
   if (result?.error || result?.authError) {
@@ -15,18 +17,18 @@ export default async function StudentSubmissionData({ id }: { id: string }) {
       redirect("/student");
     }
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-        <div className="text-center max-w-md bg-white p-8 rounded-xl shadow-sm border">
-          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
+      <div className="flex min-h-[calc(100vh-65px)] items-center justify-center bg-background p-4">
+        <div className="max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <WarningCircle className="h-9 w-9" weight="duotone" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 mb-2">Access Denied</h1>
-          <p className="text-slate-600 mb-6">{result.error}</p>
-          <Link href="/student" className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
-            Return to Dashboard
-          </Link>
+          <h1 className="mb-2 font-heading text-2xl font-bold text-foreground">
+            Access Denied
+          </h1>
+          <p className="mb-6 text-sm text-muted-foreground">{result.error}</p>
+          <Button asChild>
+            <Link href="/student">Return to Dashboard</Link>
+          </Button>
         </div>
       </div>
     );
@@ -39,5 +41,10 @@ export default async function StudentSubmissionData({ id }: { id: string }) {
 
   const existingSubmission = submissionResult?.data ?? null;
 
-  return <StudentPortalClient assignment={assignment} existingSubmission={existingSubmission} />;
+  return (
+    <StudentPortalClient
+      assignment={assignment}
+      existingSubmission={existingSubmission}
+    />
+  );
 }

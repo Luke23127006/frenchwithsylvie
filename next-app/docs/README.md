@@ -22,7 +22,7 @@ The entire application lives inside `next-app/`.
 ## Tech Stack Snapshot
 
 - **Framework**: Next.js `16.2.6` (App Router, `proxy.ts` instead of `middleware.ts`), React `19.2.4`, TypeScript `5`
-- **Styling & UI**: Tailwind CSS v4, shadcn/ui (`radix-ui`), `lucide-react`, `next-themes` (`d` hotkey), `react-hot-toast`
+- **Styling & UI**: Tailwind CSS v4, shadcn/ui (`radix-ui`), `@phosphor-icons/react` (plus `lucide-react` in shadcn primitives), `Fraunces` + `Plus Jakarta Sans` (`next/font/google`), `next-themes` (`ThemeToggle` + `d` hotkey), `react-hot-toast`
 - **Rich Interactions**: `@tiptap/react` (feedback rich text), `recharts` (grade trends), `@dnd-kit/*` (drag-and-drop sorting), `pdf-lib` (image-to-PDF conversion & PDF validation), `react-joyride` (feature tours), `canvas-confetti` (onboarding)
 - **Data & Auth**: Supabase (Postgres 17, Storage, Realtime Broadcast), custom HS256 JWT (`jose`) in `auth_token` cookie, `bcryptjs`, `zod` v4
 - **Async & Integrations**: Upstash QStash (scheduled publish), Resend + `@react-email/components` (emails), Google OAuth (linking notification email), Vercel Cron (daily feedback cleanup)
