@@ -60,8 +60,7 @@ export default async function Header() {
               className="gap-1.5 text-muted-foreground hover:text-foreground"
             >
               <SignOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Logout</span>
-              <span className="sr-only sm:hidden">Logout</span>
+              <span className="sr-only sm:not-sr-only">Logout</span>
             </Button>
           </form>
         </div>
