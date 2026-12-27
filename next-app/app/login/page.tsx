@@ -3,13 +3,7 @@
 import { useState, useTransition } from "react";
 import { CircleNotch, Eye, EyeSlash } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -57,37 +51,32 @@ export default function LoginPage() {
         <ThemeToggle />
       </div>
 
-      <Card className="w-full max-w-md border-t-4 border-t-primary shadow-lg">
+      <Card className="w-full max-w-sm border-t-4 border-t-primary shadow-md">
         <CardHeader className="space-y-2 pb-2 text-center">
-          <div className="mx-auto mb-1">
-            <BrandLogo size={64} priority className="shadow-sm" />
+          <div className="mx-auto">
+            <BrandLogo size={56} priority />
           </div>
           <CardTitle className="font-heading text-2xl font-bold">Welcome Back</CardTitle>
-          <CardDescription>
-            Enter your credentials to access your French portal
-          </CardDescription>
         </CardHeader>
-        <CardContent className="pt-4">
+        <CardContent className="pt-3">
           <form action={onSubmit} className="space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="username">Username</Label>
               <Input
                 id="username"
                 name="username"
-                placeholder="Enter your username"
                 autoComplete="username"
                 required
                 disabled={isPending}
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input
                   id="password"
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
                   autoComplete="current-password"
                   className="pr-10"
                   required
@@ -122,10 +111,10 @@ export default function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" className="mt-2 h-11 w-full text-base" disabled={isPending}>
+            <Button type="submit" className="mt-1 h-10 w-full text-sm" disabled={isPending}>
               {isPending ? (
                 <>
-                  <CircleNotch className="mr-2 h-5 w-5 animate-spin" />
+                  <CircleNotch className="mr-2 h-4 w-4 animate-spin" />
                   Signing in...
                 </>
               ) : (

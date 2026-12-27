@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
+  CaretDown,
   CaretRight,
   CheckCircle,
   FileText,
@@ -21,6 +22,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { AssigneePicker } from "@/components/dashboard/AssigneePicker";
 import { updateAssignees, updateAssignmentTitle } from "@/lib/actions/assignments";
@@ -110,10 +117,10 @@ export function AssignmentReviewHeader({
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <nav
         aria-label="Breadcrumb"
-        className="flex items-center gap-1.5 text-sm text-muted-foreground"
+        className="flex items-center gap-1.5 text-xs text-muted-foreground"
       >
         <button
           type="button"
@@ -124,11 +131,11 @@ export function AssignmentReviewHeader({
         >
           Assignments
         </button>
-        <CaretRight className="h-3.5 w-3.5" />
+        <CaretRight className="h-3 w-3" />
         <span className="truncate font-medium text-foreground">{currentTitle}</span>
       </nav>
 
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
           {isEditingTitle ? (
             <div className="flex items-center gap-1.5">
@@ -171,7 +178,7 @@ export function AssignmentReviewHeader({
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <h1 className="truncate font-heading text-2xl font-bold tracking-tight sm:text-3xl">
                 {currentTitle}
               </h1>
@@ -186,30 +193,67 @@ export function AssignmentReviewHeader({
               </Button>
             </div>
           )}
-          <p className="mt-1 text-sm text-muted-foreground">
-            Created on {new Date(createdAt).toLocaleDateString()}
+          <p className="text-xs text-muted-foreground">
+            {new Date(createdAt).toLocaleDateString()}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {sortedAttachments.map((att, idx) => (
-            <Button key={att.id || idx} variant="outline" size="sm" asChild className="gap-1.5">
-              <a href={att.file_url} target="_blank" rel="noopener noreferrer">
-                {att.file_type === "document" ? (
+          {sortedAttachments.length === 1 && (
+            <Button variant="outline" size="sm" asChild className="gap-1.5">
+              <a
+                href={sortedAttachments[0].file_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {sortedAttachments[0].file_type === "document" ? (
                   <FileText className="h-4 w-4 text-primary" weight="duotone" />
                 ) : (
                   <Microphone className="h-4 w-4 text-primary" weight="duotone" />
                 )}
-                <span className="max-w-[160px] truncate">{att.file_name}</span>
+                <span className="max-w-[160px] truncate">
+                  {sortedAttachments[0].file_name}
+                </span>
               </a>
             </Button>
-          ))}
+          )}
+
+          {sortedAttachments.length > 1 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <FileText className="h-4 w-4 text-primary" weight="duotone" />
+                  Materials ({sortedAttachments.length})
+                  <CaretDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                {sortedAttachments.map((att, idx) => (
+                  <DropdownMenuItem key={att.id || idx} asChild>
+                    <a
+                      href={att.file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex cursor-pointer items-center gap-2"
+                    >
+                      {att.file_type === "document" ? (
+                        <FileText className="h-4 w-4 shrink-0 text-primary" weight="duotone" />
+                      ) : (
+                        <Microphone className="h-4 w-4 shrink-0 text-primary" weight="duotone" />
+                      )}
+                      <span className="truncate">{att.file_name}</span>
+                    </a>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {sortedAttachments.length === 0 && legacyFileUrl && (
             <Button variant="outline" size="sm" asChild className="gap-1.5">
               <a href={legacyFileUrl} target="_blank" rel="noopener noreferrer">
                 <FileText className="h-4 w-4 text-primary" weight="duotone" />
-                View Document
+                Material
               </a>
             </Button>
           )}
@@ -218,23 +262,23 @@ export function AssignmentReviewHeader({
             <DialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
                 <Users className="h-4 w-4 text-primary" weight="duotone" />
-                Edit Assignees
+                Assignees ({selectedStudentIds.length})
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
                 <DialogTitle>Edit Assignees</DialogTitle>
                 <DialogDescription>
-                  Select which students should be assigned to this task.
+                  Select students assigned to this task.
                 </DialogDescription>
               </DialogHeader>
-              <div className="py-4">
+              <div className="py-3">
                 <AssigneePicker
                   students={allStudents}
                   selectedIds={selectedStudentIds}
                   onChange={setSelectedStudentIds}
                   idPrefix="edit-student"
-                  heightClass="h-[250px]"
+                  heightClass="h-[240px]"
                   footer={
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-muted-foreground">

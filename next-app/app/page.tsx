@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { ArrowRight, Feather } from "@phosphor-icons/react/ssr";
+import { ArrowRight } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -24,37 +24,30 @@ export default async function Page() {
         <ThemeToggle />
       </div>
 
-      <div className="flex flex-1 items-center justify-center p-6 pb-24">
-        <div className="flex w-full max-w-2xl flex-col items-center text-center space-y-6">
-          <div className="p-2">
-            <BrandLogo size={136} priority className="border-2 shadow-lg" />
-          </div>
-
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-coral-soft px-3.5 py-1 text-xs font-semibold tracking-wide text-brand-coral-ink">
-            <Feather className="h-3.5 w-3.5" weight="duotone" />
-            Portail de Français
-          </span>
+      <div className="flex flex-1 items-center justify-center p-6 pb-20">
+        <div className="flex w-full max-w-xl flex-col items-center space-y-5 text-center">
+          <BrandLogo size={120} priority className="border-2 shadow-md" />
 
           <h1 className="font-heading text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-            Welcome to French with Sylvie
+            French with Sylvie
           </h1>
 
-          <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Your personal portal for mastering the French language. Access your assignments, record your speaking practice, and review teacher feedback all in one place.
+          <p className="mx-auto max-w-md text-base leading-relaxed text-muted-foreground">
+            Your workspace for French assignments, speaking practice, and teacher feedback.
           </p>
 
-          <div className="pt-3">
+          <div className="pt-2">
             {destination ? (
-              <Button asChild size="lg" className="h-12 rounded-full px-8 text-base shadow-sm">
+              <Button asChild size="lg" className="h-11 rounded-full px-8 text-base shadow-xs">
                 <Link href={destination}>
-                  {destination === "/student" ? "Go to My Portal" : "Go to Dashboard"}
+                  {destination === "/student" ? "Open My Assignments" : "Open Dashboard"}
                   <ArrowRight className="ml-2 h-4 w-4" weight="bold" />
                 </Link>
               </Button>
             ) : (
-              <Button asChild size="lg" className="h-12 rounded-full px-8 text-base shadow-sm">
+              <Button asChild size="lg" className="h-11 rounded-full px-8 text-base shadow-xs">
                 <Link href="/login">
-                  Log In to Your Account
+                  Log In
                   <ArrowRight className="ml-2 h-4 w-4" weight="bold" />
                 </Link>
               </Button>

@@ -11,13 +11,7 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,6 +54,10 @@ export default function StudentPortalClient({
   const [isPending, startTransition] = useTransition();
 
   const submittedAttachments = submission?.submission_attachments || [];
+  const hasFeedback = Boolean(submission && (submission.grade || submission.feedback));
+  const isGraded = Boolean(
+    submission && submission.grade !== null && submission.grade !== undefined
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,7 +167,7 @@ export default function StudentPortalClient({
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-background md:flex md:h-[calc(100vh-65px)] md:flex-row">
-      {/* Mobile Segmented Switcher (eliminates cramped 50/50 nested scroll on phones) */}
+      {/* Mobile Segmented Switcher */}
       <div className="sticky top-16 z-30 border-b border-border bg-card/95 px-4 py-2.5 backdrop-blur-md md:hidden">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
           <button
@@ -206,14 +204,14 @@ export default function StudentPortalClient({
             ) : (
               <>
                 <PaperPlaneTilt className="h-4 w-4 text-primary" weight="duotone" />
-                Submit Work
+                Submit
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Left Area: Materials & Preview (always visible on md+, toggled on mobile) */}
+      {/* Left Area: Materials & Preview */}
       <div className={`${mobileTab === "materials" ? "block" : "hidden"} md:contents`}>
         <MaterialViewer
           assignmentTitle={assignment.title}
@@ -225,22 +223,19 @@ export default function StudentPortalClient({
         />
       </div>
 
-      {/* Right Area: Submission Form / Feedback (always visible on md+, toggled on mobile) */}
+      {/* Right Area: Submission Form or Feedback-First View */}
       <div
         className={`${
           mobileTab === "work" ? "block" : "hidden"
         } w-full p-4 md:block md:h-full md:w-[40%] md:overflow-y-auto md:p-8`}
       >
-        <div className="mx-auto max-w-md space-y-6">
+        <div className="mx-auto max-w-md space-y-4">
           {!submission ? (
-            <Card className="border-t-4 border-t-primary shadow-md">
-              <CardHeader>
+            <Card className="border-t-4 border-t-primary shadow-sm">
+              <CardHeader className="pb-2">
                 <CardTitle className="font-heading text-2xl">Submit Your Work</CardTitle>
-                <CardDescription>
-                  Upload PDFs, images, or record audio clips. Drag and drop to reorder before submitting.
-                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-5">
                 <MultiAttachmentUploader
                   attachments={stagedAttachments}
                   setAttachments={setStagedAttachments}
@@ -253,7 +248,7 @@ export default function StudentPortalClient({
                 <Button
                   type="button"
                   onClick={handleSubmit}
-                  className="mt-4 h-12 w-full rounded-full text-base"
+                  className="h-11 w-full rounded-full text-base"
                   disabled={
                     isPending ||
                     isUploading ||
@@ -276,42 +271,47 @@ export default function StudentPortalClient({
             </Card>
           ) : (
             <>
-              <Card className="border-success/30 bg-success-soft py-6 text-center shadow-xs">
-                <CardContent className="space-y-3.5 pt-4">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
-                    <CheckCircle className="h-9 w-9" weight="duotone" />
-                  </div>
-                  <CardTitle className="font-heading text-2xl text-success-ink">
-                    Submitted Successfully!
-                  </CardTitle>
-                  <p className="text-sm font-medium text-success-ink/85">
-                    {submittedAttachments.length} attachment
-                    {submittedAttachments.length === 1 ? "" : "s"} submitted.
-                  </p>
-                  {submission.grade !== null && submission.grade !== undefined ? (
-                    <p className="text-xs text-muted-foreground">
-                      This submission has been graded and can no longer be removed.
-                    </p>
-                  ) : (
-                    <div className="mt-3 flex justify-center">
-                      <Button
-                        variant="destructive"
-                        disabled={isPending}
-                        onClick={() => setConfirmRemoveOpen(true)}
-                      >
-                        <Trash className="mr-2 h-4 w-4" />
-                        {isPending ? "Removing..." : "Remove Submission"}
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              {/* Put Teacher Feedback FIRST when graded/reviewed */}
+              {hasFeedback && (
+                <FeedbackCard
+                  submissionId={submission.id}
+                  grade={submission.grade}
+                  feedback={submission.feedback}
+                />
+              )}
 
-              <FeedbackCard
-                submissionId={submission.id}
-                grade={submission.grade}
-                feedback={submission.feedback}
-              />
+              {/* Compact Submitted Status Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-success-soft px-4 py-3.5">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle
+                    className="h-5 w-5 shrink-0 text-success"
+                    weight="duotone"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-success-ink">
+                      Submitted · {submittedAttachments.length} attachment
+                      {submittedAttachments.length === 1 ? "" : "s"}
+                    </p>
+                    {!isGraded && (
+                      <p className="text-xs text-muted-foreground">Awaiting grade</p>
+                    )}
+                  </div>
+                </div>
+
+                {!isGraded ? (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => setConfirmRemoveOpen(true)}
+                  >
+                    <Trash className="mr-1.5 h-3.5 w-3.5" />
+                    {isPending ? "Removing..." : "Remove"}
+                  </Button>
+                ) : (
+                  <span className="text-xs font-medium text-muted-foreground">Graded</span>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -322,8 +322,7 @@ export default function StudentPortalClient({
           <AlertDialogHeader>
             <AlertDialogTitle>Remove your submission?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete your submitted files so you can upload a new
-              attempt. This action cannot be undone.
+              This will delete your submitted files so you can upload a new attempt.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

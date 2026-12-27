@@ -15,33 +15,26 @@ export default async function StudentAnalyticsPage({
   const studentId = resolvedParams.studentId;
 
   return (
-    <div className="container mx-auto max-w-6xl space-y-6 p-4 print:m-0 print:w-full print:max-w-none print:space-y-4 print:p-0 md:p-8">
-      <div className="space-y-2 print:hidden">
+    <div className="container mx-auto max-w-6xl space-y-5 p-4 print:m-0 print:w-full print:max-w-none print:space-y-4 print:p-0 md:p-8">
+      <div className="space-y-1.5 print:hidden">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-1.5 text-sm text-muted-foreground"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground"
         >
           <Link href="/dashboard" className="transition-colors hover:text-primary">
             Assignments
           </Link>
-          <CaretRight className="h-3.5 w-3.5" />
+          <CaretRight className="h-3 w-3" />
           <Link
             href="/dashboard/analytics"
             className="transition-colors hover:text-primary"
           >
             Class Analytics
           </Link>
-          <CaretRight className="h-3.5 w-3.5" />
+          <CaretRight className="h-3 w-3" />
           <span className="font-medium text-foreground">Student Report</span>
         </nav>
-        <div>
-          <h1 className="font-heading text-3xl font-bold tracking-tight">
-            Student Report
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Detailed performance analysis and submission history.
-          </p>
-        </div>
+        <h1 className="font-heading text-3xl font-bold tracking-tight">Student Report</h1>
       </div>
 
       <Suspense fallback={<StudentAnalyticsSkeleton />}>

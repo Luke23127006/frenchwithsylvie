@@ -152,12 +152,12 @@ export function CreateAssignmentForm({
   };
 
   return (
-    <form onSubmit={handleCreateAssignment} className="space-y-5">
-      <div className="grid gap-2">
-        <Label htmlFor="title">Assignment Title</Label>
+    <form onSubmit={handleCreateAssignment} className="space-y-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor="title">Title</Label>
         <Input
           id="title"
-          placeholder="e.g., Chapter 4: L'Imparfait"
+          placeholder="e.g. Chapter 4: L'Imparfait"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           disabled={isPending || isUploading}
@@ -165,15 +165,19 @@ export function CreateAssignmentForm({
         />
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-border bg-muted/30 p-3.5">
-        <div className="flex items-center gap-3">
-          <CalendarBlank className="h-5 w-5 text-primary" weight="duotone" />
-          <div className="space-y-0.5">
-            <Label>Schedule Assignment</Label>
-            <p className="text-xs text-muted-foreground">
-              Publish and notify students automatically at a later time
-            </p>
-          </div>
+      <MultiAttachmentUploader
+        attachments={stagedAttachments}
+        setAttachments={setStagedAttachments}
+        uploadProgress={uploadProgress}
+        isUploading={isUploading}
+        allowRecord={false}
+        onRecordingChange={setIsRecording}
+      />
+
+      <div className="flex items-center justify-between rounded-lg border border-border bg-muted/25 px-3 py-2.5">
+        <div className="flex items-center gap-2">
+          <CalendarBlank className="h-4 w-4 text-primary" weight="duotone" />
+          <Label className="cursor-pointer font-medium">Schedule publish</Label>
         </div>
         <Switch
           checked={isScheduled}
@@ -183,43 +187,24 @@ export function CreateAssignmentForm({
       </div>
 
       {isScheduled && (
-        <div className="space-y-2">
-          <DatePickerTime
-            value={publishAt}
-            onChange={setPublishAt}
-            disabled={isPending || isUploading}
-          />
-        </div>
+        <DatePickerTime
+          value={publishAt}
+          onChange={setPublishAt}
+          disabled={isPending || isUploading}
+        />
       )}
 
-      <div className="space-y-2">
-        <Label>Materials (PDF, Images, Audio)</Label>
-        <MultiAttachmentUploader
-          attachments={stagedAttachments}
-          setAttachments={setStagedAttachments}
-          uploadProgress={uploadProgress}
-          isUploading={isUploading}
-          allowRecord={false}
-          onRecordingChange={setIsRecording}
-        />
-      </div>
-
-      <div className="space-y-2.5 border-t border-border pt-4">
+      <div className="space-y-2 border-t border-border pt-3">
         <div className="flex items-center justify-between">
-          <div>
-            <Label>Assign Students</Label>
-            <p className="text-xs text-muted-foreground">
-              Select who should receive this assignment.
-            </p>
-          </div>
+          <Label>Assignees ({selectedStudents.length})</Label>
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="xs"
             onClick={handleSelectAll}
             disabled={isPending || isUploading}
           >
-            {selectedStudents.length === students.length ? "Deselect All" : "Select All"}
+            {selectedStudents.length === students.length ? "Deselect all" : "Select all"}
           </Button>
         </div>
         <AssigneePicker
@@ -227,11 +212,11 @@ export function CreateAssignmentForm({
           selectedIds={selectedStudents}
           onChange={onSelectedStudentsChange}
           idPrefix="student"
-          heightClass="h-[180px]"
+          heightClass="h-[160px]"
         />
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:justify-end">
         {onCancel && (
           <Button
             type="button"

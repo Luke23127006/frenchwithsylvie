@@ -4,12 +4,7 @@ import { useState } from "react";
 import { ArrowSquareOut, FileText, Microphone } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SubmissionWithAttachments } from "@/lib/types";
 
 interface SubmissionViewerProps {
@@ -30,175 +25,120 @@ export function SubmissionViewer({ studentName, submission }: SubmissionViewerPr
   const defaultPreviewUrl =
     documents.length > 0 ? documents[0].file_url : hasLegacyFile ? submission.file_url : null;
   const activePreviewUrl = selectedPreviewDocUrl || defaultPreviewUrl;
+  const activeDocName =
+    documents.find((d) => d.file_url === activePreviewUrl)?.file_name ||
+    (hasLegacyFile ? "Submitted Document" : null);
+
+  const showAudioIndex = audios.length > 1;
+  const showDocPicker = documents.length > 1;
 
   return (
-    <Card className="flex w-full shrink-0 flex-col overflow-hidden bg-card">
-      <CardHeader className="border-b bg-muted/35 pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle className="font-heading text-xl">
-              {studentName}&apos;s Submission
-            </CardTitle>
-            <CardDescription>
-              Submitted on {new Date(submission.submitted_at).toLocaleString()}
-            </CardDescription>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {audios.length > 0 && (
-              <Badge variant="secondary" className="gap-1">
-                <Microphone className="h-3.5 w-3.5 text-primary" weight="duotone" />
-                {audios.length} Audio
-              </Badge>
-            )}
-            {documents.length > 0 && (
-              <Badge variant="secondary" className="gap-1">
-                <FileText className="h-3.5 w-3.5 text-primary" weight="duotone" />
-                {documents.length} PDF
-              </Badge>
-            )}
-          </div>
+    <Card className="flex w-full shrink-0 flex-col overflow-hidden bg-card py-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b bg-muted/30 py-3.5">
+        <div className="min-w-0">
+          <CardTitle className="truncate font-heading text-lg">{studentName}</CardTitle>
+          <CardDescription className="text-xs">
+            {new Date(submission.submitted_at).toLocaleString()}
+          </CardDescription>
         </div>
+        {activePreviewUrl && (
+          <Button variant="ghost" size="sm" asChild className="h-8 shrink-0 gap-1 text-xs">
+            <a href={activePreviewUrl} target="_blank" rel="noopener noreferrer">
+              Open Full
+              <ArrowSquareOut className="h-3.5 w-3.5" />
+            </a>
+          </Button>
+        )}
       </CardHeader>
 
-      <div className="flex flex-col gap-5 p-5">
+      <div className="flex flex-col gap-4 p-4">
         {!attachments.length && !hasLegacyFile && !hasLegacyAudio ? (
-          <p className="py-8 text-center text-muted-foreground">No attachments found.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            No attachments submitted.
+          </p>
         ) : (
-          <div className="flex flex-col gap-5">
+          <>
             {(audios.length > 0 || hasLegacyAudio) && (
-              <div className="space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Audio Playlist
-                </h4>
-                <div className="flex flex-col gap-3">
-                  {audios.map((audio, i) => (
-                    <div
-                      key={audio.id || i}
-                      className="flex flex-col gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3.5 transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <Badge variant="secondary" className="px-2 font-bold">
+              <div className="flex flex-col gap-2.5">
+                {audios.map((audio, i) => (
+                  <div
+                    key={audio.id || i}
+                    className="flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3"
+                  >
+                    <div className="flex items-center gap-2">
+                      {showAudioIndex && (
+                        <Badge variant="secondary" className="px-1.5 text-[11px] font-bold">
                           #{i + 1}
                         </Badge>
-                        <Microphone className="h-4 w-4 text-primary" weight="duotone" />
-                        <span className="truncate text-sm font-semibold text-foreground">
-                          {audio.file_name}
-                        </span>
-                      </div>
-                      <audio controls className="h-10 w-full" src={audio.file_url}>
-                        Your browser does not support the audio element.
-                      </audio>
+                      )}
+                      <Microphone className="h-4 w-4 shrink-0 text-primary" weight="duotone" />
+                      <span className="truncate text-sm font-medium text-foreground">
+                        {audio.file_name}
+                      </span>
                     </div>
-                  ))}
-                  {hasLegacyAudio && submission.audio_url && (
-                    <div className="flex flex-col gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <Badge variant="secondary" className="px-2 font-bold">
-                          #1
-                        </Badge>
-                        <Microphone className="h-4 w-4 text-primary" weight="duotone" />
-                        <span className="text-sm font-semibold text-foreground">
-                          Recorded Audio
-                        </span>
-                      </div>
-                      <audio controls className="h-10 w-full" src={submission.audio_url}>
-                        Your browser does not support the audio element.
-                      </audio>
+                    <audio controls className="h-9 w-full" src={audio.file_url}>
+                      Your browser does not support the audio element.
+                    </audio>
+                  </div>
+                ))}
+                {hasLegacyAudio && submission.audio_url && (
+                  <div className="flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3">
+                    <div className="flex items-center gap-2">
+                      <Microphone className="h-4 w-4 shrink-0 text-primary" weight="duotone" />
+                      <span className="text-sm font-medium text-foreground">
+                        Recorded Audio
+                      </span>
                     </div>
-                  )}
-                </div>
+                    <audio controls className="h-9 w-full" src={submission.audio_url}>
+                      Your browser does not support the audio element.
+                    </audio>
+                  </div>
+                )}
               </div>
             )}
 
-            {(documents.length > 0 || hasLegacyFile) && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Documents
-                  </h4>
-                  {activePreviewUrl && (
-                    <Button variant="ghost" size="sm" asChild className="h-7 gap-1 text-xs">
-                      <a href={activePreviewUrl} target="_blank" rel="noopener noreferrer">
-                        Open Full
-                        <ArrowSquareOut className="h-3.5 w-3.5" />
-                      </a>
-                    </Button>
-                  )}
-                </div>
-                <div className="flex flex-col gap-2">
-                  {documents.map((doc, i) => {
-                    const isSelected =
-                      selectedPreviewDocUrl === doc.file_url ||
-                      (!selectedPreviewDocUrl && i === 0);
-                    return (
-                      <div
-                        key={doc.id || i}
-                        className={`flex items-center justify-between rounded-lg border p-2.5 transition-colors ${
-                          isSelected
-                            ? "border-primary/40 bg-primary/8"
-                            : "border-border bg-muted/35 hover:bg-accent/50"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 overflow-hidden">
-                          <div className="shrink-0 rounded-md bg-primary/12 p-1.5 text-primary">
-                            <FileText className="h-4 w-4" weight="duotone" />
-                          </div>
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {doc.file_name}
-                          </span>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
-                          onClick={() => setSelectedPreviewDocUrl(doc.file_url)}
-                        >
-                          Preview
-                        </Button>
-                      </div>
-                    );
-                  })}
-                  {hasLegacyFile && submission.file_url && (
-                    <div
-                      className={`flex items-center justify-between rounded-lg border p-2.5 transition-colors ${
-                        selectedPreviewDocUrl === submission.file_url ||
-                        (!selectedPreviewDocUrl && documents.length === 0)
-                          ? "border-primary/40 bg-primary/8"
-                          : "border-border bg-muted/35 hover:bg-accent/50"
+            {/* Multi-document selector only shown when 2+ documents exist */}
+            {showDocPicker && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {documents.map((doc, i) => {
+                  const isSelected =
+                    selectedPreviewDocUrl === doc.file_url ||
+                    (!selectedPreviewDocUrl && i === 0);
+                  return (
+                    <button
+                      type="button"
+                      key={doc.id || i}
+                      onClick={() => setSelectedPreviewDocUrl(doc.file_url)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        isSelected
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-muted/35 text-muted-foreground hover:bg-accent hover:text-foreground"
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 overflow-hidden">
-                        <div className="shrink-0 rounded-md bg-primary/12 p-1.5 text-primary">
-                          <FileText className="h-4 w-4" weight="duotone" />
-                        </div>
-                        <span className="truncate text-sm font-medium text-foreground">
-                          Uploaded Document
-                        </span>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
-                        onClick={() => setSelectedPreviewDocUrl(submission.file_url!)}
-                      >
-                        Preview
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                      <FileText className="h-3.5 w-3.5" weight="duotone" />
+                      <span className="max-w-[180px] truncate">{doc.file_name}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {activePreviewUrl && (
-              <Card className="flex h-[520px] flex-col overflow-hidden bg-muted/30 shadow-xs">
+              <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-muted/25">
+                {!showDocPicker && activeDocName && (
+                  <div className="flex items-center gap-2 border-b bg-muted/35 px-3 py-2 text-xs font-medium text-muted-foreground">
+                    <FileText className="h-3.5 w-3.5 text-primary" weight="duotone" />
+                    <span className="truncate">{activeDocName}</span>
+                  </div>
+                )}
                 <iframe
                   src={`${activePreviewUrl}#toolbar=1&navpanes=0`}
-                  className="h-full w-full border-0"
+                  className="h-[520px] w-full border-0"
                   title={`${studentName} submission preview`}
                 />
-              </Card>
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
     </Card>

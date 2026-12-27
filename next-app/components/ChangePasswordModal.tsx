@@ -15,12 +15,31 @@ import { Label } from "@/components/ui/label";
 import toast from "react-hot-toast";
 import { changePassword } from "@/lib/actions/auth";
 
-export default function ChangePasswordModal({ onSuccess }: { onSuccess?: () => void } = {}) {
-  const [isOpen, setIsOpen] = useState(false);
+interface ChangePasswordModalProps {
+  onSuccess?: () => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}
+
+export default function ChangePasswordModal({
+  onSuccess,
+  open,
+  onOpenChange,
+  hideTrigger = false,
+}: ChangePasswordModalProps = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+  const setIsOpen = (next: boolean) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,12 +55,8 @@ export default function ChangePasswordModal({ onSuccess }: { onSuccess?: () => v
     }
 
     startTransition(async () => {
-      const formData = new FormData();
-      formData.append("oldPassword", oldPassword);
-      formData.append("newPassword", newPassword);
-      
       const result = await changePassword({ oldPassword, newPassword });
-      
+
       if (result.error) {
         toast.error(`Error: ${result.error}`);
       } else {
@@ -59,20 +74,20 @@ export default function ChangePasswordModal({ onSuccess }: { onSuccess?: () => v
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" id="change-password-btn">
-          Change Password
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm" id="change-password-btn">
+            Change Password
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
           <DialogTitle>Change Password</DialogTitle>
-          <DialogDescription>
-            Update your password below. Must be at least 6 characters long.
-          </DialogDescription>
+          <DialogDescription>Minimum 6 characters.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-          <div className="space-y-2">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+          <div className="space-y-1.5">
             <Label htmlFor="oldPassword">Current Password</Label>
             <Input
               id="oldPassword"
@@ -83,7 +98,7 @@ export default function ChangePasswordModal({ onSuccess }: { onSuccess?: () => v
               required
             />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="newPassword">New Password</Label>
             <Input
               id="newPassword"
@@ -94,7 +109,7 @@ export default function ChangePasswordModal({ onSuccess }: { onSuccess?: () => v
               required
             />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="confirmPassword">Confirm New Password</Label>
             <Input
               id="confirmPassword"
@@ -105,7 +120,7 @@ export default function ChangePasswordModal({ onSuccess }: { onSuccess?: () => v
               required
             />
           </div>
-          <div className="pt-4 flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"

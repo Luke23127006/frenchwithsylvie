@@ -228,40 +228,41 @@ export default function ReviewEditor({
       aria-label="Grading and feedback"
       className="w-full shrink-0 border-t-4 border-t-primary"
     >
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="font-heading text-lg">Grading &amp; Feedback</CardTitle>
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="font-heading text-lg">Review</CardTitle>
         {rating && <Badge className={rating.color}>{rating.label}</Badge>}
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="grade">Grade / Score (0–100, required)</Label>
-          <div className="flex items-center gap-2.5">
+        <div className="space-y-1.5">
+          <Label htmlFor="grade">Score</Label>
+          <div className="flex items-center gap-2">
             <Input
               id="grade"
               type="number"
               min="0"
               max="100"
               step="1"
+              placeholder="0–100"
               required
               value={grade}
               onChange={(event) => setGrade(event.target.value)}
               disabled={busy}
-              className="w-28 text-base font-semibold"
+              className="w-24 text-base font-semibold"
             />
             <span className="text-sm text-muted-foreground">/ 100</span>
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label>Feedback (Rich Text)</Label>
+        <div className="space-y-1.5">
+          <Label>Feedback</Label>
           <RichTextEditor value={feedback} onChange={setFeedback} disabled={busy} />
         </div>
 
-        <div className="space-y-3">
-          <Label htmlFor="feedback-pdfs">Feedback PDFs</Label>
-          <p className="text-xs text-muted-foreground">
-            Up to 3 PDFs, 5 MB each. Shared with the student when you save the review.
-          </p>
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="feedback-pdfs">Feedback PDFs</Label>
+            <span className="text-xs text-muted-foreground">Up to 3 · 5 MB max</span>
+          </div>
           {loadError ? (
             <div role="alert" className="text-sm text-destructive">
               {loadError}{" "}
@@ -270,19 +271,21 @@ export default function ReviewEditor({
               </Button>
             </div>
           ) : !loaded ? (
-            <p className="text-sm text-muted-foreground">Loading feedback PDFs…</p>
+            <p className="text-xs text-muted-foreground">Loading feedback PDFs…</p>
           ) : null}
+
+          {/* Compact 1-row PDF Dropzone */}
           <div
-            className="space-y-2 rounded-xl border-2 border-dashed border-border bg-muted/25 p-4 text-center transition-colors hover:border-primary/50"
+            className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-muted/25 px-3 py-2.5 transition-colors hover:border-primary/50"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
               addFiles(Array.from(event.dataTransfer.files));
             }}
           >
-            <div className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
-              <Paperclip className="h-4 w-4 text-primary" />
-              <span>Drop PDFs here or choose files</span>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Paperclip className="h-4 w-4 shrink-0 text-primary" />
+              <span>Drop PDFs here</span>
             </div>
             <input
               id="feedback-pdfs"
@@ -307,15 +310,16 @@ export default function ReviewEditor({
               Add PDFs
             </Button>
           </div>
+
           {attachments.map((attachment) => (
             <div
               key={attachment.id}
-              className="space-y-2 rounded-lg border bg-muted/20 p-3"
+              className="space-y-2 rounded-lg border bg-muted/20 p-2.5"
             >
-              <p className="break-all text-sm font-medium">
+              <p className="break-all text-xs font-medium">
                 {attachment.file_name} · {(attachment.file_size / 1024).toFixed(1)} KB
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 <FeedbackPdfActions attachment={attachment} />
                 <Button
                   variant="ghost"
@@ -333,10 +337,10 @@ export default function ReviewEditor({
           {drafts.map((draft) => (
             <div
               key={draft.key}
-              className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3"
+              className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-2.5"
             >
-              <p className="break-all text-sm">
-                {draft.file.name} · {(draft.file.size / 1024).toFixed(1)} KB · Not saved
+              <p className="break-all text-xs">
+                {draft.file.name} · {(draft.file.size / 1024).toFixed(1)} KB · Unsaved
               </p>
               {draft.progress !== undefined && (
                 <div className="flex items-center gap-2">
@@ -349,7 +353,7 @@ export default function ReviewEditor({
                   <span className="text-xs">{draft.progress}%</span>
                 </div>
               )}
-              <div className="flex gap-2">
+              <div className="flex gap-1.5">
                 <Button
                   variant="outline"
                   size="sm"

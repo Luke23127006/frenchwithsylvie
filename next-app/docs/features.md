@@ -6,8 +6,8 @@
   - Warm French Academy palette derived from `public/logo.jpg`: parchment cream background (`--background`), WCAG AA deep logo teal (`--primary`), calm semantic `--secondary`/`--accent` surfaces, and dedicated brand tokens (`--brand-coral`, `--brand-sun`, `--success`) with full Light and Dark mode parity.
   - Display headings use `Fraunces` (`--font-display`), body/UI uses `Plus Jakarta Sans` (`--font-sans`), and iconography uses `@phosphor-icons/react` (`regular` + `duotone`; `@phosphor-icons/react/ssr` in Server Components).
   - Theme switching via `ThemeToggle` in Header/Landing/Login or the `d` keyboard shortcut (`components/theme-provider.tsx`).
-- **Header (`components/Header.tsx`, `components/HeaderNav.tsx`)**:
-  - Role-aware home link and active nav links (`Assignments` / `Analytics` for teachers, `My Assignments` for students), `ThemeToggle`, `NotificationFeed`, `ChangePasswordModal` (`#change-password-btn`), and `Logout`.
+- **Header (`components/Header.tsx`, `components/HeaderNav.tsx`, `components/HeaderAccountMenu.tsx`)**:
+  - Role-aware home link and active nav links (`Assignments` / `Analytics` for teachers, `My Assignments` for students), `ThemeToggle`, `NotificationFeed`, `HeaderAccountMenu` (compact avatar/name dropdown housing `Change Password`; on `/onboarding`, mounts `#change-password-btn` directly for `OnboardingSpotlight`), and compact ghost `Logout`.
 - **Landing & Login (`app/page.tsx`, `app/login/page.tsx`, `lib/actions/auth.ts`)**:
   - Landing page routes authenticated users straight to `/student` or `/dashboard` based on role.
   - Login form supports `?redirect=...`, brand logo header, and show/hide password toggle.
@@ -27,9 +27,9 @@
 
 ### A. Teacher Dashboard (`app/dashboard/page.tsx`, `TeacherDashboardData.tsx`, `DashboardClient.tsx`)
 Composed from modular feature components in `components/dashboard/`:
-- **Table-First Workspace & Interactive KPI Strip (`DashboardClient.tsx`)**:
-  - Displays clickable status KPI cards (`Needs Grading`, `Waiting`, `Scheduled`, `Completed`) and the `AssignmentsTable` immediately above the fold.
-  - Prominent **`New Assignment`** button opens a unified modal combining `CreateAssignmentForm.tsx` and `AssigneePicker.tsx`.
+- **Action-First Table & Inline Filter Pills (`DashboardClient.tsx`, `AssignmentsTable.tsx`)**:
+  - Single-heading `Assignments` + prominent **`New Assignment`** CTA opens a unified modal combining `CreateAssignmentForm.tsx` and `AssigneePicker.tsx`.
+  - Inline count-badged status filter pills (`All`, `Needs Grading`, `Waiting`, `Scheduled`, `Completed`) sit right above the table alongside the `Active / Trash` switcher and compact search/sort controls.
 - **Create Assignment (`CreateAssignmentForm.tsx` + shared `AssigneePicker.tsx`)**:
   - Title + multi-attachment staging via `MultiAttachmentUploader` (`allowRecord={false}`): upload PDFs/documents/audio, drag-and-drop reorder, rename, or stage images (which auto-convert into an A4 PDF on submit via `lib/pdf.ts`, with an optional visual page-sorting modal beforehand).
   - Student assignee picker (`AssigneePicker.tsx`) with search and Select All / Deselect All.
@@ -68,16 +68,15 @@ Composed from modular feature components in `components/dashboard/`:
 ## 3. Student Features
 
 ### A. Student Dashboard (`app/student/page.tsx`, `StudentDashboardData.tsx`, `StudentDashboardClient.tsx`)
-- Interactive progress strip (`To Do`, `Submitted`, `Average Score`) + search, status filter (`All Status`, `To Do`, `Submitted`, `Graded`), and sort (`Newest`, `Oldest`, `A-Z`, `Z-A`).
-- Color-accented assignment cards showing status/score badges and contextual CTA (`Start Assignment` / `View Submission` / `View Feedback & Submission`).
+- Single-row `Assignments` header with inline stat summary (`N to do · Avg X/100`), inline count-badged filter pills (`All`, `To Do`, `Submitted`, `Graded`), and compact search/sort.
+- Action-first grouping on `All`: renders `To Do` assignments first on top, followed by `Completed` assignments below, with 1 concise status/score badge and short CTA (`Start` / `View Feedback` / `View`).
 
 ### B. Student Assignment & Submission Portal (`app/assignment/[id]/page.tsx`, `StudentSubmissionData.tsx`, `StudentPortalClient.tsx`)
 - **Responsive layout**: Segmented **Materials / Submit & Feedback** tabs on mobile (`< md`); side-by-side 60/40 split-screen on desktop (`md+`).
-  - **Material & Preview Viewer (`components/student/MaterialViewer.tsx`)**: Switch between `Assignment` and `My Submission` once submitted; master audio player + horizontal playlist; multi-document tab selector, "View Full" external link, and embedded `<iframe>` preview.
+  - **Material & Preview Viewer (`components/student/MaterialViewer.tsx`)**: Switch between `Assignment` and `My Submission` once submitted; master audio player (track playlist shown only when 2+ audios exist); multi-document tabs (shown only when 2+ documents exist), `Open Full` link, and direct PDF `<iframe>` preview.
   - **Submission & Feedback Panel**:
-    - Before submitting: `MultiAttachmentUploader` (`allowRecord={true}`) supporting file upload, in-browser microphone recording, auto-conversion of staged images to PDF on submit (with optional page-ordering modal), drag-and-drop ordering, inline renaming, and per-file XHR upload progress.
-    - After submitting: Confirmation card with attachment count and `AlertDialog`-confirmed `Remove Submission` (hidden once graded; also blocked server-side).
-    - **Teacher's Feedback Card (`components/student/FeedbackCard.tsx`)**: Displays score + rating badge, sanitized HTML feedback (`lib/sanitize-html.ts`), and `FeedbackPdfList`.
+    - Before submitting: concise `MultiAttachmentUploader` (`allowRecord={true}`) supporting file upload, in-browser microphone recording, auto-conversion of staged images to PDF on submit, drag-and-drop ordering, inline renaming, and per-file XHR upload progress.
+    - After submitting: **Teacher's Feedback Card (`components/student/FeedbackCard.tsx`)** renders **first** at the top when graded/reviewed, above a compact 1-line submitted status strip (with `AlertDialog`-confirmed `Remove` button while ungraded).
 
 ## 4. Notifications & Settings
 
