@@ -89,18 +89,6 @@ export default function TeacherReviewClient({
     handleSelectAssignee(assignees[nextIdx]);
   };
 
-  const findNextUngradedId = (currentId: string) => {
-    const nextUngraded = assignees.find(
-      (a) => a.id !== currentId && a.has_submitted && !a.submission?.grade
-    );
-    if (nextUngraded) return nextUngraded.id;
-    const idx = assignees.findIndex((a) => a.id === currentId);
-    if (idx >= 0 && idx + 1 < assignees.length) {
-      return assignees[idx + 1].id;
-    }
-    return null;
-  };
-
   return (
     <div className="container mx-auto max-w-[1400px] space-y-6 p-4 md:p-8">
       <AssignmentReviewHeader
@@ -263,22 +251,14 @@ export default function TeacherReviewClient({
                 <ReviewEditor
                   key={`review-${selectedAssignee.submission.id}`}
                   submission={selectedAssignee.submission}
-                  hasNextStudent={Boolean(findNextUngradedId(selectedAssignee.id))}
                   onDirtyChange={setReviewDirty}
                   onBusyChange={setReviewBusy}
-                  onSaved={(review, options) => {
+                  onSaved={(review) => {
                     const updated = { ...selectedAssignee.submission!, ...review };
                     setUpdatedReviews((previous) => ({
                       ...previous,
                       [selectedAssignee.id]: updated,
                     }));
-                    if (options?.advanceNext) {
-                      const nextId = findNextUngradedId(selectedAssignee.id);
-                      if (nextId) {
-                        setReviewDirty(false);
-                        setSelectedAssigneeId(nextId);
-                      }
-                    }
                   }}
                 />
               </div>

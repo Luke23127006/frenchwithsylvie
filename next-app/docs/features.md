@@ -39,7 +39,7 @@ Composed from modular feature components in `components/dashboard/`:
 - **Assignment List & Lifecycle (`AssignmentsTable.tsx`, `lib/actions/assignments.ts`)**:
   - **Active** vs **Trash** tabs with submission progress bars and semantic status pills.
   - Search by title, filter by derived state (`Scheduled`, `Needs Grading`, `Waiting`, `Completed`), sort by date or title.
-  - Actions per assignment: Review/View (`/dashboard/assignment/[id]`), Copy Student Link (`/assignment/[id]`), Hide/Unhide (`toggleHideAssignment`), Move to Trash (`moveToTrash`), Restore (`restoreAssignment`), Permanent Delete (`permanentlyDeleteAssignment`), with shadcn `AlertDialog` confirmations.
+  - Actions per assignment: View (`/dashboard/assignment/[id]`, also clickable via title), Copy Student Link (`/assignment/[id]`), Hide/Unhide (`toggleHideAssignment`), Move to Trash (`moveToTrash`), Restore (`restoreAssignment`), Permanent Delete (`permanentlyDeleteAssignment`), with shadcn `AlertDialog` confirmations.
 
 ### B. Assignment Review & Grading (`app/dashboard/assignment/[id]/page.tsx`, `TeacherReviewData.tsx`, `TeacherReviewClient.tsx`)
 - **Breadcrumb & Inline Assignment Editing (`components/dashboard/AssignmentReviewHeader.tsx`)**:
@@ -55,7 +55,7 @@ Composed from modular feature components in `components/dashboard/`:
   - Required whole-number grade `0–100` (`reviewGradeSchema`) with rating badge via `getRatingInfo`.
   - Rich-text feedback editor (`components/ui/rich-text-editor.tsx` powered by TipTap StarterKit).
   - Up to **3 private feedback PDFs** (5 MB max each) with drag-and-drop, progress bar, unsaved local blob preview, saved 5-minute signed URL preview/download (`FeedbackPdfActions`), and removal.
-  - Atomic `Save Review` + `Save & Next` (`gradeSubmission` -> `saveFeedbackReview`) and full review removal (`removeSubmissionReview`).
+  - Atomic `Save Review` (`gradeSubmission` -> `saveFeedbackReview`) and full review removal (`removeSubmissionReview`).
 
 ### C. Class & Student Analytics
 - **Class Analytics (`app/dashboard/analytics/page.tsx`, `AnalyticsData.tsx`, `lib/queries/analytics.ts`, `lib/analytics.ts`)**:

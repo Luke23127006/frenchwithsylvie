@@ -5,7 +5,6 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import {
   ArrowCounterClockwise,
-  ArrowRight,
   CalendarBlank,
   CheckCircle,
   Clock,
@@ -354,15 +353,16 @@ export function AssignmentsTable({
                         </span>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={
+                            <Link
+                              href={`/dashboard/assignment/${assignment.id}`}
+                              className={`transition-colors hover:text-primary hover:underline ${
                                 assignment.is_hidden
                                   ? "text-muted-foreground"
                                   : "text-foreground"
-                              }
+                              }`}
                             >
                               {assignment.title}
-                            </span>
+                            </Link>
                             {assignment.is_hidden && (
                               <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                                 Hidden
@@ -422,16 +422,8 @@ export function AssignmentsTable({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant={stateVal === "needs_grading" ? "default" : "secondary"}
-                          size="sm"
-                          asChild
-                          className="gap-1"
-                        >
-                          <Link href={`/dashboard/assignment/${assignment.id}`}>
-                            {stateVal === "needs_grading" ? "Review" : "View"}
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
+                        <Button variant="secondary" size="sm" asChild>
+                          <Link href={`/dashboard/assignment/${assignment.id}`}>View</Link>
                         </Button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

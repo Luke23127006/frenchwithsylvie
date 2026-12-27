@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { ArrowRight, Paperclip } from "@phosphor-icons/react";
+import { Paperclip } from "@phosphor-icons/react";
 import { gradeSubmission, removeSubmissionReview } from "@/lib/actions/submissions";
 import { listFeedbackAttachments, prepareFeedbackUpload } from "@/lib/actions/feedback";
 import {
@@ -26,14 +26,12 @@ type DraftPdf = { key: string; file: File; uploadedId?: string; progress?: numbe
 
 export default function ReviewEditor({
   submission,
-  hasNextStudent = false,
   onSaved,
   onDirtyChange,
   onBusyChange,
 }: {
   submission: Review;
-  hasNextStudent?: boolean;
-  onSaved: (review: Review, options?: { advanceNext?: boolean }) => void;
+  onSaved: (review: Review) => void;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
@@ -130,7 +128,7 @@ export default function ReviewEditor({
     );
   }
 
-  async function save(advanceNext = false) {
+  async function save() {
     const validGrade = reviewGradeSchema.safeParse(grade);
     if (!validGrade.success) {
       setError("A whole-number grade from 0 to 100 is required to save the review.");
@@ -183,7 +181,7 @@ export default function ReviewEditor({
         feedback: saved.feedback || "",
         ids: saved.feedback_attachments.map((a) => a.id),
       });
-      onSaved(saved, { advanceNext });
+      onSaved(saved);
       toast.success("Grade, feedback, and PDFs saved.");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to save review.");
@@ -404,20 +402,9 @@ export default function ReviewEditor({
               Remove Review
             </Button>
           )}
-          <Button disabled={busy || !loaded} onClick={() => save(false)}>
+          <Button disabled={busy || !loaded} onClick={save}>
             {busy ? "Saving review…" : "Save Review"}
           </Button>
-          {hasNextStudent && (
-            <Button
-              variant="secondary"
-              disabled={busy || !loaded}
-              onClick={() => save(true)}
-              className="gap-1.5"
-            >
-              Save &amp; Next
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          )}
         </div>
       </CardContent>
     </Card>
