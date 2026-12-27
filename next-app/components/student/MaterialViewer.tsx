@@ -11,6 +11,7 @@ import {
   Play,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { SlidingPills } from "@/components/ui/sliding-pills";
 import type { AssignmentAttachment, SubmissionAttachment } from "@/lib/types";
 
 type PreviewAttachment = AssignmentAttachment | SubmissionAttachment;
@@ -138,24 +139,16 @@ export function MaterialViewer({
 
         <div className="flex items-center gap-2">
           {hasSubmission && (
-            <div className="flex rounded-lg bg-muted p-0.5">
-              <Button
-                variant={viewMode === "assignment" ? "default" : "ghost"}
-                size="xs"
-                onClick={() => handleModeSwitch("assignment")}
-                className="rounded-md px-3 font-semibold"
-              >
-                Assignment
-              </Button>
-              <Button
-                variant={viewMode === "submission" ? "default" : "ghost"}
-                size="xs"
-                onClick={() => handleModeSwitch("submission")}
-                className="rounded-md px-3 font-semibold"
-              >
-                My Submission
-              </Button>
-            </div>
+            <SlidingPills
+              items={[
+                { key: "assignment", label: "Assignment" },
+                { key: "submission", label: "My Submission" },
+              ]}
+              value={viewMode}
+              onChange={handleModeSwitch}
+              layoutId="student-material-mode"
+              size="sm"
+            />
           )}
           {previewUrl && (
             <Button variant="outline" size="sm" asChild className="h-8 gap-1.5">

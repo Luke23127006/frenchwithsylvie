@@ -48,8 +48,8 @@ Composed from modular feature components in `components/dashboard/`:
   - Edit Assignees modal reusing `AssigneePicker.tsx` (`updateAssignees`) to add/remove assigned students.
   - Quick links to assignment attachments (documents & audio) + legacy `file_url`/`audio_urls` fallbacks.
 - **Submission Review (`TeacherReviewClient.tsx`, `components/dashboard/SubmissionViewer.tsx`)**:
-  - Left sticky sidebar listing assigned students with status badges (`Pending`, `Needs Grading`, or `<grade>/100`) and `Prev` / `Next` queue controls; auto-selects the first student needing grading on load.
-  - On wide screens (`xl`), renders `SubmissionViewer` (audio playlist, document switcher, PDF `<iframe>`) side-by-side with `ReviewEditor`.
+  - Compact horizontal student switcher bar listing assigned students with status/score badges (`Pending`, `Grade`, or `<grade>/100`) and `Prev` / `Next` controls; auto-selects the first student needing grading on load.
+  - Wide 2-column split (`lg:col-span-8` edge-to-edge full-height PDF + audio `SubmissionViewer` beside `lg:col-span-4` sticky `ReviewEditor`).
   - Unsaved-change guard (`canLeaveReview` + `beforeunload`) prevents losing review edits when switching students or leaving.
 - **Grading & Feedback Editor (`components/dashboard/ReviewEditor.tsx`)**:
   - Required whole-number grade `0–100` (`reviewGradeSchema`) with rating badge via `getRatingInfo`.

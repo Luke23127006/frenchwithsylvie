@@ -29,7 +29,7 @@ export default async function Header() {
   const homeHref = role === "student" ? "/student" : "/dashboard";
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-card/90 backdrop-blur-md">
+    <header className="glass-header sticky top-0 z-50 border-b border-border/80">
       <div className="container mx-auto flex h-16 items-center justify-between gap-3 px-4 md:px-8">
         <div className="flex min-w-0 items-center gap-5">
           <Link

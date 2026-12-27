@@ -3,6 +3,7 @@ import { Fraunces, Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { MotionProvider } from "@/components/MotionProvider";
 import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
 import HeaderWrapper from "@/components/HeaderWrapper";
@@ -53,22 +54,25 @@ export default function RootLayout({
     >
       <body suppressHydrationWarning className="min-h-screen bg-background text-foreground">
         <ThemeProvider>
-          <HeaderWrapper>
-            <Header />
-          </HeaderWrapper>
-          {children}
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              style: {
-                background: "var(--card)",
-                color: "var(--card-foreground)",
-                border: "1px solid var(--border)",
-                borderRadius: "0.75rem",
-                boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.12)",
-              },
-            }}
-          />
+          <MotionProvider>
+            <HeaderWrapper>
+              <Header />
+            </HeaderWrapper>
+            {children}
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                style: {
+                  background: "var(--glass-popover-bg)",
+                  backdropFilter: "blur(16px)",
+                  color: "var(--card-foreground)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "0.875rem",
+                  boxShadow: "var(--shadow-warm-md)",
+                },
+              }}
+            />
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

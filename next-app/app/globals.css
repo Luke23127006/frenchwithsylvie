@@ -72,7 +72,7 @@
     --primary: oklch(0.53 0.125 206);
     --primary-foreground: oklch(0.99 0.008 90);
 
-    /* Calm semantic secondary & hover accent (prevents noisy orange buttons & yellow menu hovers) */
+    /* Calm semantic secondary & hover accent */
     --secondary: oklch(0.945 0.016 205);
     --secondary-foreground: oklch(0.28 0.045 215);
 
@@ -110,6 +110,15 @@
     --chart-5: oklch(0.56 0.16 30);   /* Terracotta */
 
     --radius: 0.75rem;
+
+    /* Warm Tinted Shadows & Frosted Glass Surfaces */
+    --shadow-warm-sm: 0 2px 10px -2px oklch(0.32 0.045 215 / 0.08), 0 1px 3px oklch(0.32 0.045 215 / 0.05);
+    --shadow-warm-md: 0 14px 34px -8px oklch(0.30 0.05 215 / 0.13), 0 4px 12px -2px oklch(0.30 0.05 215 / 0.06);
+    --shadow-warm-lg: 0 24px 48px -12px oklch(0.28 0.05 215 / 0.18), 0 8px 18px -6px oklch(0.28 0.05 215 / 0.08);
+    --glass-header-bg: oklch(0.985 0.011 88 / 0.76);
+    --glass-surface-bg: oklch(1 0 0 / 0.74);
+    --glass-popover-bg: oklch(1 0 0 / 0.78);
+    --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.78);
 
     --sidebar: oklch(0.972 0.012 88);
     --sidebar-foreground: oklch(0.24 0.038 220);
@@ -167,6 +176,14 @@
     --chart-4: oklch(0.78 0.10 206);
     --chart-5: oklch(0.66 0.17 34);
 
+    --shadow-warm-sm: 0 4px 14px oklch(0 0 0 / 0.28);
+    --shadow-warm-md: 0 16px 36px oklch(0 0 0 / 0.42);
+    --shadow-warm-lg: 0 26px 56px oklch(0 0 0 / 0.56);
+    --glass-header-bg: oklch(0.175 0.028 218 / 0.74);
+    --glass-surface-bg: oklch(0.22 0.032 218 / 0.70);
+    --glass-popover-bg: oklch(0.22 0.032 218 / 0.78);
+    --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.12);
+
     --sidebar: oklch(0.20 0.03 218);
     --sidebar-foreground: oklch(0.96 0.012 88);
     --sidebar-primary: oklch(0.71 0.13 204);
@@ -193,16 +210,152 @@
   }
 }
 
-.french-hero-surface {
-  background-image:
-    radial-gradient(640px circle at 12% 8%, oklch(0.81 0.155 82 / 0.16), transparent 58%),
-    radial-gradient(560px circle at 88% 86%, oklch(0.64 0.175 34 / 0.12), transparent 58%),
-    radial-gradient(520px circle at 82% 14%, oklch(0.68 0.13 204 / 0.14), transparent 58%);
+/* Warm Frosted Glass utilities (used selectively on floating chrome) */
+/* Keep prefixed -webkit-backdrop-filter BEFORE standard backdrop-filter so LightningCSS preserves both */
+.glass-header {
+  background-color: var(--glass-header-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  box-shadow: var(--glass-highlight);
 }
 
-.dark .french-hero-surface {
-  background-image:
-    radial-gradient(640px circle at 12% 8%, oklch(0.84 0.145 84 / 0.08), transparent 58%),
-    radial-gradient(560px circle at 88% 86%, oklch(0.72 0.165 36 / 0.08), transparent 58%),
-    radial-gradient(520px circle at 82% 14%, oklch(0.71 0.13 204 / 0.10), transparent 58%);
+.glass-surface {
+  background-color: var(--glass-surface-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  box-shadow: var(--shadow-warm-md), var(--glass-highlight);
+}
+
+.glass-popover {
+  background-color: var(--glass-popover-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: var(--shadow-warm-lg), var(--glass-highlight);
+}
+
+@keyframes glass-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-glass-pop {
+  animation: glass-pop-in 160ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.shadow-warm-sm {
+  box-shadow: var(--shadow-warm-sm);
+}
+
+.shadow-warm-md {
+  box-shadow: var(--shadow-warm-md);
+}
+
+/* Subtle Paper Grain texture inspired by logo.jpg */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.028;
+  mix-blend-mode: multiply;
+}
+
+.dark .paper-grain {
+  opacity: 0.042;
+  mix-blend-mode: soft-light;
+}
+
+/* Slow ambient glow drift for hero & auth pages */
+@keyframes ambient-drift-1 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(36px, 24px) scale(1.08); }
+}
+
+@keyframes ambient-drift-2 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-32px, 28px) scale(1.06); }
+}
+
+@keyframes ambient-drift-3 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(24px, -26px) scale(1.09); }
+}
+
+.animate-ambient-1 {
+  animation: ambient-drift-1 15s ease-in-out infinite alternate;
+}
+
+.animate-ambient-2 {
+  animation: ambient-drift-2 18s ease-in-out infinite alternate;
+}
+
+.animate-ambient-3 {
+  animation: ambient-drift-3 16s ease-in-out infinite alternate;
+}
+
+/* Audio recording dual coral ripple & equalizer */
+@keyframes coral-ripple {
+  0% { transform: scale(1); opacity: 0.65; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+
+@keyframes eq-bar {
+  from { height: 5px; }
+  to { height: 20px; }
+}
+
+.mic-ripple::before,
+.mic-ripple::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--brand-coral);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mic-ripple::before {
+  animation: coral-ripple 1.5s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+.mic-ripple::after {
+  animation: coral-ripple 1.5s cubic-bezier(0, 0.2, 0.8, 1) 0.75s infinite;
+}
+
+.eq-bar-anim {
+  animation: eq-bar 0.75s ease-in-out infinite alternate;
+}
+
+/* Thin custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--border) 80%, var(--muted-foreground) 20%);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ambient-1,
+  .animate-ambient-2,
+  .animate-ambient-3,
+  .mic-ripple::before,
+  .mic-ripple::after,
+  .eq-bar-anim {
+    animation: none !important;
+  }
 }

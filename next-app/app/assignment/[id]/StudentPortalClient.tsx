@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SlidingPills } from "@/components/ui/sliding-pills";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -167,48 +168,36 @@ export default function StudentPortalClient({
 
   return (
     <div className="min-h-[calc(100vh-65px)] bg-background md:flex md:h-[calc(100vh-65px)] md:flex-row">
-      {/* Mobile Segmented Switcher */}
-      <div className="sticky top-16 z-30 border-b border-border bg-card/95 px-4 py-2.5 backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-          <button
-            type="button"
-            onClick={() => setMobileTab("materials")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition-colors ${
-              mobileTab === "materials"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground"
-            }`}
-          >
-            <FileText className="h-4 w-4" weight="duotone" />
-            Materials
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab("work")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition-colors ${
-              mobileTab === "work"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground"
-            }`}
-          >
-            {submission?.grade ? (
-              <>
-                <GraduationCap className="h-4 w-4 text-primary" weight="duotone" />
-                Feedback ({submission.grade})
-              </>
-            ) : submission ? (
-              <>
-                <CheckCircle className="h-4 w-4 text-success" weight="duotone" />
-                Submitted
-              </>
-            ) : (
-              <>
-                <PaperPlaneTilt className="h-4 w-4 text-primary" weight="duotone" />
-                Submit
-              </>
-            )}
-          </button>
-        </div>
+      {/* Mobile Frosted Segmented Switcher */}
+      <div className="glass-header sticky top-16 z-30 border-b border-border/80 px-4 py-2.5 md:hidden">
+        <SlidingPills
+          items={[
+            {
+              key: "materials",
+              label: "Materials",
+              icon: <FileText className="h-4 w-4" weight="duotone" />,
+            },
+            {
+              key: "work",
+              label: submission?.grade
+                ? `Feedback (${submission.grade})`
+                : submission
+                  ? "Submitted"
+                  : "Submit",
+              icon: submission?.grade ? (
+                <GraduationCap className="h-4 w-4" weight="duotone" />
+              ) : submission ? (
+                <CheckCircle className="h-4 w-4" weight="duotone" />
+              ) : (
+                <PaperPlaneTilt className="h-4 w-4" weight="duotone" />
+              ),
+            },
+          ]}
+          value={mobileTab}
+          onChange={setMobileTab}
+          layoutId="student-mobile-tab"
+          fullWidth
+        />
       </div>
 
       {/* Left Area: Materials & Preview */}

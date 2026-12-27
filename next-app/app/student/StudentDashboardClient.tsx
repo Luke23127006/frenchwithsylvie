@@ -3,12 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import toast from "react-hot-toast";
-import {
-  ArrowRight,
-  GraduationCap,
-  MagnifyingGlass,
-} from "@phosphor-icons/react";
+import { ArrowRight, GraduationCap, MagnifyingGlass } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SlidingPills, type SlidingPillItem } from "@/components/ui/sliding-pills";
 import type { StudentAssignmentSummary } from "@/lib/types";
 
 type StudentFilter = "all" | "unsubmitted" | "submitted" | "graded";
@@ -27,58 +25,89 @@ interface StudentDashboardClientProps {
   assignments: StudentAssignmentSummary[];
 }
 
-function AssignmentCard({ assignment }: { assignment: StudentAssignmentSummary }) {
+function AssignmentCard({
+  assignment,
+  index,
+}: {
+  assignment: StudentAssignmentSummary;
+  index: number;
+}) {
   const isSubmitted = assignment.has_submitted;
   const isGraded = isSubmitted && assignment.grade !== null;
 
   return (
-    <Card
-      className={`flex flex-col border-t-4 transition-all hover:-translate-y-0.5 hover:shadow-md ${
-        isGraded
-          ? "border-t-primary"
-          : isSubmitted
-            ? "border-t-success"
-            : "border-t-brand-coral"
-      }`}
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        type: "spring",
+        stiffness: 420,
+        damping: 32,
+        delay: Math.min(index * 0.035, 0.18),
+      }}
+      className="h-full"
     >
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <CardTitle className="font-heading text-lg leading-snug text-foreground">
-            {assignment.title}
-          </CardTitle>
-          {isGraded ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-              <GraduationCap className="h-3.5 w-3.5" weight="duotone" />
-              {assignment.grade}/100
-            </span>
-          ) : isSubmitted ? (
-            <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-              Awaiting grade
-            </span>
+      <Card
+        className={`group/card shadow-warm-sm flex h-full flex-col border-t-4 ${
+          isGraded
+            ? "border-t-primary"
+            : isSubmitted
+              ? "border-t-success"
+              : "border-t-brand-coral"
+        }`}
+      >
+        <CardHeader className="pb-2">
+          <div className="flex items-start justify-between gap-3">
+            <CardTitle className="font-heading text-lg leading-snug text-foreground">
+              {assignment.title}
+            </CardTitle>
+            {isGraded ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                <GraduationCap className="h-3.5 w-3.5" weight="duotone" />
+                {assignment.grade}/100
+              </span>
+            ) : isSubmitted ? (
+              <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                Awaiting grade
+              </span>
+            ) : (
+              <span className="inline-flex shrink-0 items-center rounded-full bg-brand-coral-soft px-2.5 py-0.5 text-xs font-semibold text-brand-coral-ink">
+                To Do
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {new Date(assignment.created_at).toLocaleDateString()}
+            {isGraded ? " · Feedback ready" : ""}
+          </p>
+        </CardHeader>
+        <CardContent className="flex flex-1 items-end pt-2">
+          {!isSubmitted ? (
+            <Button
+              asChild
+              variant="default"
+              className="w-full origin-center gap-1.5 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-[1.03] group-hover/card:-translate-y-0.5 group-hover/card:shadow-warm-sm hover:bg-primary hover:brightness-[1.15] hover:shadow-[0_8px_22px_-4px_color-mix(in_oklch,var(--primary)_55%,transparent)] active:scale-[0.985] active:duration-100 active:brightness-95"
+            >
+              <Link href={`/assignment/${assignment.id}`}>
+                Enter
+                <ArrowRight className="h-4 w-4 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:translate-x-1" />
+              </Link>
+            </Button>
           ) : (
-            <span className="inline-flex shrink-0 items-center rounded-full bg-brand-coral-soft px-2.5 py-0.5 text-xs font-semibold text-brand-coral-ink">
-              To Do
-            </span>
+            <Button
+              asChild
+              variant={isGraded ? "secondary" : "outline"}
+              className="w-full gap-1.5"
+            >
+              <Link href={`/assignment/${assignment.id}`}>
+                {isGraded ? "View Feedback" : "View"}
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover/card:translate-x-0.5" />
+              </Link>
+            </Button>
           )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {new Date(assignment.created_at).toLocaleDateString()}
-          {isGraded ? " · Feedback ready" : ""}
-        </p>
-      </CardHeader>
-      <CardContent className="flex flex-1 items-end pt-2">
-        <Button
-          asChild
-          variant={isGraded ? "secondary" : isSubmitted ? "outline" : "default"}
-          className="w-full gap-1.5"
-        >
-          <Link href={`/assignment/${assignment.id}`}>
-            {isGraded ? "View Feedback" : isSubmitted ? "View" : "Start"}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </Button>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -153,12 +182,7 @@ export default function StudentDashboardClient({
     ? filteredAndSorted.filter((a) => a.has_submitted)
     : [];
 
-  const filterPills: Array<{
-    key: StudentFilter;
-    label: string;
-    count: number;
-    urgent?: boolean;
-  }> = [
+  const filterPills: SlidingPillItem<StudentFilter>[] = [
     { key: "all", label: "All", count: assignments.length },
     { key: "unsubmitted", label: "To Do", count: toDoCount, urgent: toDoCount > 0 },
     { key: "submitted", label: "Submitted", count: submittedCount },
@@ -167,7 +191,6 @@ export default function StudentDashboardClient({
 
   return (
     <div className="space-y-6">
-      {/* Single Clean Header Row + Inline Stat Readout */}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground">
           Assignments
@@ -189,40 +212,14 @@ export default function StudentDashboardClient({
         )}
       </div>
 
-      {/* Single Filter Pill Bar + Compact Search & Sort */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {filterPills.map((pill) => {
-            const isActive = filterStatus === pill.key;
-            return (
-              <button
-                key={pill.key}
-                type="button"
-                onClick={() => setFilterStatus(pill.key)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                  isActive
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : pill.urgent
-                      ? "border-brand-coral/40 bg-brand-coral-soft text-brand-coral-ink hover:border-brand-coral/70"
-                      : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
-              >
-                <span>{pill.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
-                    isActive
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : pill.urgent
-                        ? "bg-brand-coral text-white"
-                        : "bg-muted text-foreground"
-                  }`}
-                >
-                  {pill.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <SlidingPills
+          items={filterPills}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          layoutId="student-status-pills"
+          size="sm"
+        />
 
         <div className="flex gap-2">
           <div className="relative flex-1 sm:w-52">
@@ -248,7 +245,6 @@ export default function StudentDashboardClient({
         </div>
       </div>
 
-      {/* Action-First Grouped Layout when viewing All */}
       {filteredAndSorted.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-muted/25 p-12 text-center text-sm text-muted-foreground">
           {assignments.length === 0
@@ -263,8 +259,8 @@ export default function StudentDashboardClient({
                 To Do
               </h2>
               <div className="grid gap-4 sm:grid-cols-2">
-                {todoItems.map((assignment) => (
-                  <AssignmentCard key={assignment.id} assignment={assignment} />
+                {todoItems.map((assignment, idx) => (
+                  <AssignmentCard key={assignment.id} assignment={assignment} index={idx} />
                 ))}
               </div>
             </section>
@@ -276,8 +272,12 @@ export default function StudentDashboardClient({
                 Completed
               </h2>
               <div className="grid gap-4 sm:grid-cols-2">
-                {completedItems.map((assignment) => (
-                  <AssignmentCard key={assignment.id} assignment={assignment} />
+                {completedItems.map((assignment, idx) => (
+                  <AssignmentCard
+                    key={assignment.id}
+                    assignment={assignment}
+                    index={idx + todoItems.length}
+                  />
                 ))}
               </div>
             </section>
@@ -285,8 +285,8 @@ export default function StudentDashboardClient({
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {filteredAndSorted.map((assignment) => (
-            <AssignmentCard key={assignment.id} assignment={assignment} />
+          {filteredAndSorted.map((assignment, idx) => (
+            <AssignmentCard key={assignment.id} assignment={assignment} index={idx} />
           ))}
         </div>
       )}

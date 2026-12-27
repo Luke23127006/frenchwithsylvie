@@ -2,11 +2,13 @@ import Link from "next/link";
 import { Compass, House } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AmbientSurface } from "@/components/AmbientSurface";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-[calc(100vh-65px)] items-center justify-center bg-background french-hero-surface p-6">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-md">
+    <div className="relative flex min-h-[calc(100vh-65px)] items-center justify-center overflow-hidden p-6">
+      <AmbientSurface />
+      <div className="glass-surface relative z-10 w-full max-w-md rounded-2xl border border-border/80 p-8 text-center animate-in fade-in zoom-in-95 duration-200">
         <div className="mx-auto mb-4 flex items-center justify-center">
           <BrandLogo size={56} />
         </div>

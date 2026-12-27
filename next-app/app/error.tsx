@@ -2,9 +2,11 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { ArrowCounterClockwise, House, WarningCircle } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AmbientSurface } from "@/components/AmbientSurface";
 
 export default function Error({
   error,
@@ -18,8 +20,13 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="flex min-h-[calc(100vh-65px)] items-center justify-center bg-background french-hero-surface p-6">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-md">
+    <div className="relative flex min-h-[calc(100vh-65px)] items-center justify-center overflow-hidden p-6">
+      <AmbientSurface />
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        className="glass-surface relative z-10 w-full max-w-md rounded-2xl border border-border/80 p-8 text-center"
+      >
         <div className="mx-auto mb-4 flex items-center justify-center">
           <BrandLogo size={56} />
         </div>
@@ -45,7 +52,7 @@ export default function Error({
             </Link>
           </Button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SlidingPills, type SlidingPillItem } from "@/components/ui/sliding-pills";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -216,17 +217,13 @@ export function AssignmentsTable({
       return 0;
     });
 
-  const filterPills: Array<{
-    key: AssignmentStatusFilter;
-    label: string;
-    count: number;
-    urgent?: boolean;
-  }> = [
+  const filterPills: SlidingPillItem<AssignmentStatusFilter>[] = [
     { key: "all", label: "All", count: assignments.length },
     {
       key: "needs_grading",
       label: "Needs Grading",
       count: counts.needs_grading,
+      icon: <Feather className="h-3.5 w-3.5" weight="duotone" />,
       urgent: counts.needs_grading > 0,
     },
     { key: "waiting", label: "Waiting", count: counts.waiting },
@@ -236,46 +233,18 @@ export function AssignmentsTable({
 
   return (
     <>
-      <Card className="overflow-hidden py-0">
-        {/* Compact Toolbar: Inline Status Pills + Active/Trash + Search/Sort */}
+      <Card className="shadow-warm-sm overflow-hidden py-0">
+        {/* Compact Toolbar: Spring Sliding Status Pills + Active/Trash + Search/Sort */}
         <div className="space-y-3 border-b border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             {activeTab === "active" ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {filterPills.map((pill) => {
-                  const isActive = statusFilter === pill.key;
-                  return (
-                    <button
-                      key={pill.key}
-                      type="button"
-                      onClick={() => onStatusFilterChange(pill.key)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                        isActive
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : pill.urgent
-                            ? "border-brand-coral/40 bg-brand-coral-soft text-brand-coral-ink hover:border-brand-coral/70"
-                            : "border-border bg-card text-muted-foreground hover:border-border hover:bg-accent hover:text-foreground"
-                      }`}
-                    >
-                      {pill.key === "needs_grading" && (
-                        <Feather className="h-3.5 w-3.5" weight="duotone" />
-                      )}
-                      <span>{pill.label}</span>
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
-                          isActive
-                            ? "bg-primary-foreground/20 text-primary-foreground"
-                            : pill.urgent
-                              ? "bg-brand-coral text-white"
-                              : "bg-muted text-foreground"
-                        }`}
-                      >
-                        {pill.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <SlidingPills
+                items={filterPills}
+                value={statusFilter}
+                onChange={onStatusFilterChange}
+                layoutId="teacher-status-pills"
+                size="sm"
+              />
             ) : (
               <p className="text-sm font-medium text-muted-foreground">
                 Deleted assignments ({trashedAssignments.length})
@@ -379,7 +348,7 @@ export function AssignmentsTable({
                       <div className="inline-flex items-center gap-2">
                         <div className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-muted sm:block">
                           <div
-                            className={`h-full rounded-full ${
+                            className={`h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.34,1.35,0.64,1)] ${
                               stateVal === "completed" ? "bg-success" : "bg-primary"
                             }`}
                             style={{ width: `${pct}%` }}

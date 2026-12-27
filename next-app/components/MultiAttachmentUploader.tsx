@@ -426,7 +426,7 @@ export function MultiAttachmentUploader({
             } ${
               recordState === "idle"
                 ? "border-border bg-muted/25 hover:border-brand-coral/60 hover:bg-brand-coral-soft/50"
-                : "border-destructive bg-destructive/10"
+                : "border-solid border-brand-coral bg-brand-coral-soft/65"
             }`}
           >
             <CardContent className="pointer-events-none flex h-full min-h-[116px] flex-col items-center justify-center gap-2 p-4 text-center">
@@ -442,13 +442,30 @@ export function MultiAttachmentUploader({
                 </>
               ) : (
                 <>
-                  <div className="animate-pulse rounded-full bg-destructive/15 p-2.5 text-destructive">
+                  <div className="mic-ripple relative rounded-full bg-brand-coral p-2.5 text-white">
                     <Microphone className="h-5 w-5" weight="fill" />
                   </div>
-                  <p className="font-mono text-lg font-semibold text-destructive">
-                    {formatTime(recordingTime)}
-                  </p>
-                  <div className="flex items-center text-xs font-semibold text-destructive">
+                  <div className="flex items-center gap-2">
+                    <p className="font-mono text-lg font-semibold text-brand-coral-ink">
+                      {formatTime(recordingTime)}
+                    </p>
+                    <div className="flex h-5 items-center gap-0.5" aria-hidden="true">
+                      <span className="eq-bar-anim w-1 rounded-full bg-brand-coral" />
+                      <span
+                        className="eq-bar-anim w-1 rounded-full bg-brand-coral"
+                        style={{ animationDelay: "140ms" }}
+                      />
+                      <span
+                        className="eq-bar-anim w-1 rounded-full bg-brand-coral"
+                        style={{ animationDelay: "280ms" }}
+                      />
+                      <span
+                        className="eq-bar-anim w-1 rounded-full bg-brand-coral"
+                        style={{ animationDelay: "100ms" }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center text-xs font-semibold text-brand-coral-ink">
                     <Stop className="mr-1 h-3.5 w-3.5" weight="fill" /> Tap to stop
                   </div>
                 </>

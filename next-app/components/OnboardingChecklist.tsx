@@ -12,7 +12,7 @@ export default function OnboardingChecklist({
   assignmentSubmitted,
 }: ChecklistProps) {
   return (
-    <div className="fixed bottom-6 right-6 z-40 w-80 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xl">
+    <div className="glass-surface fixed bottom-6 right-6 z-40 w-80 rounded-2xl border border-border/80 p-5 text-card-foreground">
       <h3 className="mb-4 font-heading text-lg font-semibold">Onboarding Progress</h3>
       <ul className="space-y-3 text-sm">
         <li className="flex items-center gap-3">
